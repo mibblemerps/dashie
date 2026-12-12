@@ -54,7 +54,7 @@ function render(data: WeatherData): HTMLElement[] {
 
   const current = h('div', 'weather-current');
   current.append(
-    h('div', 'weather-temp text-xl', `${temp(c.temperature)}°`),
+    bigTemp(c.temperature, data.temperatureDecimal),
     detailList([
       now.label,
       `Feels ${temp(c.feelsLike)}${tempUnit} · ${Math.round(c.humidity)}% humidity`,
@@ -81,6 +81,18 @@ function render(data: WeatherData): HTMLElement[] {
   const body = h('div', 'module-body weather-body');
   body.append(current, forecast);
   return [header, body];
+}
+
+/** The large current temperature, with any decimal part drawn smaller. */
+function bigTemp(t: number, decimal: boolean): HTMLElement {
+  const el = h('div', 'weather-temp text-xl');
+  if (!decimal) {
+    el.textContent = `${Math.round(t)}°`;
+    return el;
+  }
+  const [whole, frac] = t.toFixed(1).split('.');
+  el.append(whole!, h('span', 'weather-temp-decimal', `.${frac}`), '°');
+  return el;
 }
 
 function windText(speed: number, gust: number, unit: string): string {

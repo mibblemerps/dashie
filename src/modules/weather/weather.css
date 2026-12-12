@@ -17,6 +17,10 @@
   line-height: 1;
 }
 
+.module--weather .weather-temp-decimal {
+  font-size: 0.6em;
+}
+
 .module--weather .weather-details {
   display: flex;
   flex-direction: column;
