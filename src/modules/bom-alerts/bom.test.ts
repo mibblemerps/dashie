@@ -288,7 +288,7 @@ describe('BOM alerts module', () => {
       void module.start(ctx);
       await flush();
     };
-    return { module, ctx, service, errors, gets, setWarning, start, advance, flush, setFailing: (f: boolean) => (failing = f) };
+    return { module, ctx: ctx as BackgroundModuleContext<any>, service, errors, gets, setWarning, start, advance, flush, setFailing: (f: boolean) => (failing = f) };
   }
 
   it('keeps a warning persistent until BOM cancels it', async () => {
@@ -351,6 +351,18 @@ describe('BOM alerts module', () => {
     void t.module.start(t.ctx); // a restart reuses the cache
     await t.flush();
     expect(t.gets.filter((g) => g.includes('/spatial/'))).toEqual([]);
+  });
+
+  it('keeps boundary files on disk, so a new location needs no download', async () => {
+    const t = await setup();
+    await t.start();
+    t.gets.length = 0;
+    t.ctx = { ...t.ctx, settings: { ...t.ctx.settings, latitude: -27.4, longitude: 153.1 } };
+    void t.module.start(t.ctx);
+    await t.flush();
+    expect(t.gets.filter((g) => g.includes('/spatial/'))).toEqual([]);
+    const cached = JSON.parse(await readFile(join(t.ctx.cacheDir, 'areas.json'), 'utf8'));
+    expect(cached).toMatchObject({ key: 'coords:-27.4000,153.1000', areas: [{ code: 'QLD_PW015' }] });
   });
 
   it('looks up a town when no coordinates are set', async () => {

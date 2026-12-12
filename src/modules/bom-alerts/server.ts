@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Writable } from 'node:stream';
 import { Client } from 'basic-ftp';
@@ -28,7 +28,7 @@ interface BomAlertsSettings {
 
 /** Re-mark persistent alerts well inside the alert service's 60s lease. */
 const LEASE_REFRESH_MS = 30_000;
-/** Boundaries change rarely; re-check them monthly. */
+/** Boundaries and the town list change rarely; re-download them monthly. */
 const AREA_CACHE_MS = 30 * 24 * 60 * 60_000;
 
 export interface RemoteFile {
@@ -114,6 +114,31 @@ async function writeJson(path: string, value: unknown, log: { warn(...args: unkn
   } catch (err) {
     log.warn(`couldn't write ${path}:`, err);
   }
+}
+
+/**
+ * A file from BOM's spatial directory, kept in `<cacheDir>/spatial/` so changing location
+ * doesn't re-download ~90 MB. `getSource` is only called if something needs downloading.
+ */
+async function getSpatialFile(
+  name: string,
+  cacheDir: string,
+  getSource: () => Promise<BomSource>,
+  log: { warn(...args: unknown[]): void },
+): Promise<Buffer> {
+  const path = join(cacheDir, 'spatial', name);
+  const info = await stat(path).catch(() => null);
+  if (info && Date.now() - info.mtimeMs < AREA_CACHE_MS) return readFile(path);
+  const data = await (await getSource()).get(`${SPATIAL_DIR}/${name}`);
+  try {
+    await mkdir(dirname(path), { recursive: true });
+    // Write then rename, so an interrupted write never leaves a truncated file behind.
+    await writeFile(`${path}.tmp`, data);
+    await rename(`${path}.tmp`, path);
+  } catch (err) {
+    log.warn(`couldn't cache ${name}:`, err);
+  }
+  return data;
 }
 
 export function createBomAlerts(openSource: OpenSource) {
@@ -228,17 +253,24 @@ export function createBomAlerts(openSource: OpenSource) {
           location = `${place.name} ${place.state}`;
         }
 
-        const source = await openSource(ctx.signal);
+        // Only connect if some boundary file isn't cached yet.
+        const session: { source?: BomSource } = {};
+        const getSource = async () => {
+          if (!session.source) {
+            ctx.log.info("downloading BOM's warning-area boundaries (~90 MB, kept for 30 days)");
+            session.source = await openSource(ctx.signal);
+          }
+          return session.source;
+        };
         const found: Area[] = [];
         try {
-          ctx.log.info(`finding BOM warning areas for ${location} (downloads ~90 MB of boundaries, then cached)`);
           for (const layer of AREA_LAYERS) {
-            const shp = await source.get(`${SPATIAL_DIR}/${layer}.shp`);
-            const dbf = await source.get(`${SPATIAL_DIR}/${layer}.dbf`);
+            const shp = await getSpatialFile(`${layer}.shp`, ctx.cacheDir, getSource, ctx.log);
+            const dbf = await getSpatialFile(`${layer}.dbf`, ctx.cacheDir, getSource, ctx.log);
             found.push(...areasContaining(shp, dbf, point!.lon, point!.lat));
           }
         } finally {
-          source.close();
+          session.source?.close();
         }
         if (found.length === 0) throw new Error(`${location} isn't inside any BOM warning area. Is it in Australia?`);
         ctx.log.info(`watching ${found.map((a) => `${a.name} (${a.code})`).join(', ')}`);
