@@ -71,14 +71,12 @@ Dashie on it and deletes the old image. Watchtower only touches containers label
 
 ### On the Raspberry Pi
 
-The Pi only needs Chromium (and `curl`, both preinstalled on Raspberry Pi OS desktop) and an emoji font. It
-doesn't need Node or a copy of the code beyond `deploy/kiosk.sh`.
+The Pi only needs Chromium (and `curl`, both preinstalled on Raspberry Pi OS desktop). It doesn't need Node
+or a copy of the code beyond `deploy/kiosk.sh`.
 
-1. Install the emoji font: `sudo apt install fonts-noto-color-emoji`. Without it, module icons are missing or
-   black and white.
-2. If the Pi used to run the server itself, stop it: `sudo systemctl disable --now dashie`.
-3. Copy `deploy/kiosk.sh` to the Pi, e.g. `~/kiosk.sh`, and `chmod +x` it.
-4. Start it when the desktop starts. On Raspberry Pi OS Bookworm or later (labwc), add this line to
+1. If the Pi used to run the server itself, stop it: `sudo systemctl disable --now dashie`.
+2. Copy `deploy/kiosk.sh` to the Pi, e.g. `~/kiosk.sh`, and `chmod +x` it.
+3. Start it when the desktop starts. On Raspberry Pi OS Bookworm or later (labwc), add this line to
    `~/.config/labwc/autostart`:
 
    ```sh
@@ -89,6 +87,8 @@ doesn't need Node or a copy of the code beyond `deploy/kiosk.sh`.
    `~/.config/wayfire.ini` instead.
 
 The script waits until the server answers before opening Chromium, so the Pi can boot before the server does.
+It also installs the emoji font (`fonts-noto-color-emoji`) on first run if it's missing, using passwordless
+`sudo` (the default on Raspberry Pi OS). If that fails, install it by hand or module icons will be missing.
 After that the page needs no babysitting: if the server goes away it shows a small red dot in the corner and
 keeps retrying, with backoff up to 30s, and it reloads itself when the server comes back. Changing the theme or
 grid size in Settings reloads it too.

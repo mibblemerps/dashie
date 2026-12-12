@@ -18,6 +18,13 @@ until curl -fsS -o /dev/null --max-time 3 "${URL%/}/api/auth"; do
   sleep 3
 done
 
+# Raspberry Pi OS has no colour emoji font, which module icons need. Install it once.
+# -n so it fails rather than waits for a password if this user can't sudo without one.
+if ! fc-list | grep -qi 'Noto Color Emoji'; then
+  sudo -n apt-get install -y fonts-noto-color-emoji ||
+    echo "Couldn't install the emoji font; run: sudo apt install fonts-noto-color-emoji" >&2
+fi
+
 if command -v chromium-browser >/dev/null 2>&1; then
   BROWSER=chromium-browser
 else
