@@ -1,0 +1,124 @@
+.module--nowplaying .np-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+}
+
+/* Each card sizes itself to its own share of the cell, so several devices stack cleanly. */
+.module--nowplaying .np-card {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  gap: 4cqh;
+}
+
+.module--nowplaying .np-art {
+  flex: none;
+  height: 100%;
+  max-width: 45%;
+  aspect-ratio: 1;
+  /* YouTube thumbnails are 4:3 with bars; a square crop drops them. */
+  object-fit: cover;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface-alt);
+}
+
+.module--nowplaying .np-card--paused .np-art {
+  opacity: 0.5;
+}
+
+.module--nowplaying .np-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2em;
+}
+
+.module--nowplaying .np-status,
+.module--nowplaying .np-title,
+.module--nowplaying .np-artist {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module--nowplaying .np-status {
+  font-size: 0.8em;
+}
+
+.module--nowplaying .np-title {
+  font-size: clamp(1em, min(16cqh, 6cqw), 2.6em);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.module--nowplaying .np-artist {
+  font-size: clamp(0.9em, min(11cqh, 4.5cqw), 1.7em);
+}
+
+.module--nowplaying .np-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.3em;
+}
+
+.module--nowplaying .np-meter {
+  flex: 1;
+}
+
+.module--nowplaying .np-meter .meter-fill {
+  /* Moves a second at a time; a long ease would lag behind. */
+  transition: width 1s linear;
+}
+
+.module--nowplaying .np-time {
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Tall cells: big art on top, text underneath. */
+@container (max-aspect-ratio: 1 / 1) {
+  .module--nowplaying .np-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3cqh;
+  }
+  .module--nowplaying .np-art {
+    height: auto;
+    width: 100%;
+    max-width: none;
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .module--nowplaying .np-info {
+    flex: none;
+  }
+  .module--nowplaying .np-title {
+    font-size: clamp(1em, 9cqw, 2.4em);
+  }
+  .module--nowplaying .np-artist {
+    font-size: clamp(0.9em, 6.5cqw, 1.6em);
+  }
+}
+
+/* Short cards: drop the progress row. */
+@container (max-height: 6em) {
+  .module--nowplaying .np-progress {
+    display: none;
+  }
+}
+
+/* Very small cards: text only. */
+@container (max-height: 3.5em) or (max-width: 9em) {
+  .module--nowplaying .np-art,
+  .module--nowplaying .np-status {
+    display: none;
+  }
+}

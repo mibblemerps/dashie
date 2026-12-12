@@ -7,6 +7,7 @@ import bom from './bom/server.js';
 import clock from './clock/server.js';
 import immich from './immich/server.js';
 import lightning from './lightning/server.js';
+import nowplaying from './nowplaying/server.js';
 import outages from './outages/server.js';
 import pager from './pager/server.js';
 import power from './power/server.js';
@@ -15,4 +16,4 @@ import rooms from './rooms/server.js';
 import water from './water/server.js';
 import weather from './weather/server.js';
 
-export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms, water, lightning, immich];
+export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms, water, lightning, immich, nowplaying];
