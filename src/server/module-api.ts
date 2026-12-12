@@ -111,10 +111,8 @@ export interface SettingsCheckContext {
 /** A module with a cell on the dashboard and a front-end half in registry.client.ts. */
 export interface DisplayModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase<S> {
   background?: false;
-  /** Default size on the grid, in cells. Users can resize within minSize/maxSize. */
+  /** Default size on the grid, in cells. Users can resize it (from 1×1 up to maxSize). */
   size: ModuleSize;
-  /** Smallest size the module still renders sensibly at. Defaults to 1×1. */
-  minSize?: ModuleSize;
   /** Largest allowed size. Defaults to the grid size. */
   maxSize?: ModuleSize;
   /** Importance before the module first calls setImportance. Defaults to 0.5. */

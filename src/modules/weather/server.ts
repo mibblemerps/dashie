@@ -65,7 +65,6 @@ export default defineModule<WeatherSettings>({
   description:
     'Current conditions and a short forecast from Open-Meteo (no API key needed). Current readings can come from your own weather station in Home Assistant.',
   size: { w: 4, h: 3 },
-  minSize: { w: 2, h: 2 },
   defaultImportance: 0.3,
   settings: [
     {

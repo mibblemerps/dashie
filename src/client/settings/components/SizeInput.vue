@@ -4,7 +4,6 @@ import type { ModuleSize } from '../../../shared/types.js';
 
 const props = defineProps<{
   size: ModuleSize;
-  min: ModuleSize;
   max: ModuleSize;
   isDefault: boolean;
   /** Returns why a size can't be applied, or null if it can. */
@@ -38,11 +37,11 @@ function apply() {
 
 <template>
   <span class="size-input">
-    <span class="size-fields" :title="error ?? `Size in cells (${min.w}×${min.h} to ${max.w}×${max.h})`">
+    <span class="size-fields" :title="error ?? `Size in cells (1×1 to ${max.w}×${max.h})`">
       <input
         v-model.number="w"
         type="number"
-        :min="min.w"
+        :min="1"
         :max="max.w"
         step="1"
         aria-label="Width in cells"
@@ -53,7 +52,7 @@ function apply() {
       <input
         v-model.number="h"
         type="number"
-        :min="min.h"
+        :min="1"
         :max="max.h"
         step="1"
         aria-label="Height in cells"

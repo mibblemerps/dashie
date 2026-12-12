@@ -132,7 +132,6 @@ export interface DisplayModuleInfo extends ModuleInfoBase {
   /** Current size (the user's override, or the default). */
   size: ModuleSize;
   defaultSize: ModuleSize;
-  minSize: ModuleSize;
   /** Largest allowed size, already capped to the grid. */
   maxSize: ModuleSize;
   pinned: GridPosition | null;

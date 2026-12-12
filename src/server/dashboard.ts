@@ -19,7 +19,6 @@ import {
   effectiveSize,
   maxSize,
   RENAMED_MODULES,
-  minSize,
   normalizeConfig,
   validateConfig,
 } from './config.js';
@@ -332,7 +331,6 @@ export class Dashboard {
       background: false,
       size: { ...effectiveSize(def, cfg) },
       defaultSize: { ...def.size },
-      minSize: minSize(def),
       maxSize: maxSize(def, this.config.general.grid),
       pinned: cfg.pinned ? { ...cfg.pinned } : null,
       importance: running?.importance ?? null,

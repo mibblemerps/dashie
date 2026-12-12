@@ -14,7 +14,6 @@ export default defineModule<AlertsSettings>({
   name: 'Alerts',
   description: 'Shows active alerts raised by other modules. Persistent alerts stay at the top.',
   size: { w: 4, h: 5 },
-  minSize: { w: 2, h: 2 },
   defaultImportance: 0,
   settings: [
     { id: 'maxShown', name: 'Maximum alerts shown', type: 'number', default: 8, min: 1, max: 50 },

@@ -52,7 +52,6 @@ export function createBomModule(openSource: OpenSource) {
     description:
       "Bureau of Meteorology radar loop for your location, and a persistent alert for every BOM warning that covers it until the warning ends. Uses BOM's official public FTP feed. Warnings show in the Alerts module.",
     size: { w: 4, h: 4 },
-    minSize: { w: 2, h: 2 },
     defaultImportance: 0.2,
     settings: [
       { id: 'refreshMinutes', name: 'Check every (minutes)', type: 'number', default: 5, min: 1, max: 60 },

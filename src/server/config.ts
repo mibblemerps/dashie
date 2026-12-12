@@ -28,10 +28,6 @@ export interface DashieConfig {
 
 export const GRID_LIMITS = { min: 1, max: 48 };
 
-export function minSize(mod: DisplayModule<any>): ModuleSize {
-  return mod.minSize ?? { w: 1, h: 1 };
-}
-
 /** The module's max size, capped to the grid. */
 export function maxSize(mod: DisplayModule<any>, grid: GridSize): ModuleSize {
   return {
@@ -126,14 +122,11 @@ export function validateConfig(config: DashieConfig, modules: ServerModule<any>[
     }
     if (cfg?.size) {
       const { w, h } = cfg.size;
-      const min = minSize(mod);
       const max = maxSize(mod, config.general.grid);
       if (!Number.isInteger(w) || !Number.isInteger(h)) {
         throw new ValidationError(`${mod.name}'s size must be whole cells`);
       }
-      if (w < min.w || h < min.h) {
-        throw new ValidationError(`${mod.name} can't be smaller than ${min.w}×${min.h}`);
-      }
+      if (w < 1 || h < 1) throw new ValidationError(`${mod.name} must be at least 1×1`);
       if (w > max.w || h > max.h) {
         throw new ValidationError(`${mod.name} can't be bigger than ${max.w}×${max.h}`);
       }

@@ -14,7 +14,6 @@ export default defineModule<ClockSettings>({
   name: 'Clock',
   description: 'Current time and date.',
   size: { w: 4, h: 2 },
-  minSize: { w: 2, h: 1 },
   settings: [
     { id: 'use24Hour', name: '24-hour time', type: 'bool', default: true },
     { id: 'showSeconds', name: 'Show seconds', type: 'bool', default: false },
