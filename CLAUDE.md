@@ -4,6 +4,7 @@
   - Very large changes (refactors, large feature changes) or new modules can be committed to a separate branch.
   - If unsure whether to commit to a branch or not; ask.
 - Pushing to `main` deploys automatically.
+- Don't automatically commit after making changes.
 
 # Modules
 
