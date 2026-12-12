@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { GridPosition, GridSize, ModuleSize, SettingValues } from '../shared/types.js';
+import { isLayoutMode, LAYOUT_MODES, type GridPosition, type GridSize, type LayoutMode, type ModuleSize, type SettingValues } from '../shared/types.js';
 import { HomeAssistantError, type HomeAssistantConfig, normalizeHaUrl } from './homeassistant.js';
 import type { DisplayModule, ServerModule } from './module-api.js';
 import { ValidationError } from './settings-schema.js';
@@ -18,6 +18,8 @@ export interface DashieConfig {
   general: {
     theme: string;
     grid: GridSize;
+    /** How dynamic modules are packed into the grid. */
+    layoutMode: LayoutMode;
     /** IANA timezone name, used by modules that need the local date or time. */
     timezone: string;
     /** scrypt hash, or null for no password. */
@@ -64,6 +66,7 @@ export function defaultConfig(): DashieConfig {
     general: {
       theme: 'default',
       grid: { cols: 16, rows: 9 },
+      layoutMode: LAYOUT_MODES[0].value,
       timezone: DEFAULT_TIMEZONE,
       passwordHash: null,
       homeAssistant: { url: '', token: null },
@@ -110,6 +113,10 @@ export function validateConfig(config: DashieConfig, modules: ServerModule<any>[
     if (!Number.isInteger(value) || value < GRID_LIMITS.min || value > GRID_LIMITS.max) {
       throw new ValidationError(`${name} must be a whole number from ${GRID_LIMITS.min} to ${GRID_LIMITS.max}`);
     }
+  }
+
+  if (!isLayoutMode(config.general.layoutMode)) {
+    throw new ValidationError(`Unknown layout mode "${String(config.general.layoutMode)}"`);
   }
 
   if (!isValidTimezone(config.general.timezone)) {

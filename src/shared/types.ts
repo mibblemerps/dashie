@@ -48,6 +48,26 @@ export interface EnumSetting extends SettingBase {
 
 export type SettingDefinition = NumberSetting | StringSetting | BoolSetting | EnumSetting;
 
+/** How dynamic modules are packed into the grid. The first is the default. */
+export const LAYOUT_MODES = [
+  {
+    value: 'first-fit',
+    label: 'First fit',
+    hint: 'Places each module, most important first, in the first spot it fits. Fast, but can leave gaps that drop modules.',
+  },
+  {
+    value: 'exact',
+    label: 'Exact search',
+    hint: 'Searches every arrangement so a module is only dropped if it truly can’t fit alongside more important ones, and keeps modules where they were when it can.',
+  },
+] as const;
+
+export type LayoutMode = (typeof LAYOUT_MODES)[number]['value'];
+
+export function isLayoutMode(value: unknown): value is LayoutMode {
+  return LAYOUT_MODES.some((mode) => mode.value === value);
+}
+
 export interface GridSize {
   cols: number;
   rows: number;
@@ -148,6 +168,7 @@ export interface SettingsState {
   general: {
     theme: string;
     grid: GridSize;
+    layoutMode: LayoutMode;
     timezone: string;
     hasPassword: boolean;
     homeAssistant: { url: string; hasToken: boolean };
@@ -168,6 +189,7 @@ export interface ModuleUpdate {
 export interface GeneralUpdate {
   theme?: string;
   grid?: GridSize;
+  layoutMode?: LayoutMode;
   timezone?: string;
   homeAssistant?: HomeAssistantUpdate;
 }

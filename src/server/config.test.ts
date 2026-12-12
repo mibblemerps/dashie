@@ -49,6 +49,15 @@ describe('validateConfig', () => {
     expect(() => validateConfig(config({}, { cols: 16, rows: 2.5 }), modules)).toThrow(/Rows/);
   });
 
+  it('defaults the layout mode to first fit and rejects unknown ones', () => {
+    const cfg = config({});
+    expect(cfg.general.layoutMode).toBe('first-fit');
+    cfg.general.layoutMode = 'exact';
+    expect(() => validateConfig(cfg, modules)).not.toThrow();
+    cfg.general.layoutMode = 'tetris' as never;
+    expect(() => validateConfig(cfg, modules)).toThrow(/Unknown layout mode/);
+  });
+
   it('defaults the timezone to Adelaide and rejects unknown ones', () => {
     const cfg = config({});
     expect(cfg.general.timezone).toBe('Australia/Adelaide');

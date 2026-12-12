@@ -154,6 +154,7 @@ export class Dashboard {
       general: {
         theme: this.config.general.theme,
         grid: { ...this.config.general.grid },
+        layoutMode: this.config.general.layoutMode,
         timezone: this.config.general.timezone,
         hasPassword: !!this.config.general.passwordHash,
         homeAssistant: {
@@ -178,6 +179,7 @@ export class Dashboard {
       if (update.grid !== undefined) {
         next.general.grid = { cols: Number(update.grid.cols), rows: Number(update.grid.rows) };
       }
+      if (update.layoutMode !== undefined) next.general.layoutMode = update.layoutMode;
       if (update.timezone !== undefined) next.general.timezone = update.timezone;
       if (update.homeAssistant !== undefined) {
         next.general.homeAssistant = this.resolveHomeAssistant(update.homeAssistant);
@@ -494,7 +496,11 @@ export class Dashboard {
         pinned: this.config.modules[def.id]!.pinned,
         importance: this.running.get(def.id)?.importance ?? 0,
       }));
-    return computeLayout(this.config.general.grid, items);
+    return computeLayout(this.config.general.grid, items, {
+      mode: this.config.general.layoutMode,
+      // Unset while the constructor computes the first layout.
+      previous: this.layout ?? null,
+    });
   }
 
   private relayout(): void {

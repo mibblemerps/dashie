@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { GeneralUpdate, HomeAssistantTestResult, HomeAssistantUpdate, SettingsState } from '../../../shared/types.js';
+import {
+  LAYOUT_MODES,
+  type GeneralUpdate,
+  type HomeAssistantTestResult,
+  type HomeAssistantUpdate,
+  type SettingsState,
+} from '../../../shared/types.js';
 import { api } from '../api.js';
 
 const props = defineProps<{ state: SettingsState }>();
@@ -9,14 +15,17 @@ const emit = defineEmits<{ update: [update: GeneralUpdate]; 'set-password': [pas
 const theme = ref(props.state.general.theme);
 const cols = ref(props.state.general.grid.cols);
 const rows = ref(props.state.general.grid.rows);
+const layoutMode = ref(props.state.general.layoutMode);
 const timezone = ref(props.state.general.timezone);
+const layoutModeHint = computed(() => LAYOUT_MODES.find((m) => m.value === layoutMode.value)?.hint ?? '');
 // Only reset the form when the saved values actually change.
 watch(
-  () => JSON.stringify([props.state.general.theme, props.state.general.grid, props.state.general.timezone]),
+  () => JSON.stringify([props.state.general.theme, props.state.general.grid, props.state.general.layoutMode, props.state.general.timezone]),
   () => {
     theme.value = props.state.general.theme;
     cols.value = props.state.general.grid.cols;
     rows.value = props.state.general.grid.rows;
+    layoutMode.value = props.state.general.layoutMode;
     timezone.value = props.state.general.timezone;
   },
 );
@@ -26,6 +35,7 @@ const dirty = computed(
     theme.value !== props.state.general.theme ||
     cols.value !== props.state.general.grid.cols ||
     rows.value !== props.state.general.grid.rows ||
+    layoutMode.value !== props.state.general.layoutMode ||
     timezone.value.trim() !== props.state.general.timezone,
 );
 
@@ -37,6 +47,7 @@ function save() {
   if (cols.value !== general.grid.cols || rows.value !== general.grid.rows) {
     update.grid = { cols: Number(cols.value), rows: Number(rows.value) };
   }
+  if (layoutMode.value !== general.layoutMode) update.layoutMode = layoutMode.value;
   if (timezone.value.trim() !== general.timezone) update.timezone = timezone.value.trim();
   emit('update', update);
 }
@@ -130,6 +141,13 @@ function removePassword() {
           <input v-model.number="rows" type="number" min="1" max="48" step="1" required />
         </label>
       </div>
+      <label class="field">
+        <span class="field-label">Layout</span>
+        <select v-model="layoutMode">
+          <option v-for="m in LAYOUT_MODES" :key="m.value" :value="m.value">{{ m.label }}</option>
+        </select>
+        <span class="field-hint">{{ layoutModeHint }}</span>
+      </label>
       <label class="field">
         <span class="field-label">Timezone</span>
         <input v-model="timezone" type="text" placeholder="Australia/Adelaide" autocomplete="off" required />
