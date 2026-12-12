@@ -29,9 +29,22 @@ export interface PagerItem {
   firstTime: number;
 }
 
+/** An MFS/CFS incident's state in the CFS public incidents feed. */
+export interface IncidentStatus {
+  /** "Going", "Contained", "Controlled" or "Safe". */
+  status: string;
+  /** Ground resources committed right now. */
+  ground: number;
+  aircraft: number;
+  /** Titles of any public warnings issued for it. */
+  warnings: string[];
+}
+
 export interface PagerRow extends PagerItem {
   /** At or above the "big incident" level, with highlighting on. */
   highlight: boolean;
+  /** From the CFS incidents feed, when it's turned on and lists this incident. */
+  incident: IncidentStatus | null;
 }
 
 export type PagerData =

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classify, filterItems, isVehicle, mergePages, parseAdelaideTime, parseAircraft, parseRows, type RawPage, sortItems } from './feed.js';
+import { isActive, parseIncidents } from './incidents.js';
 import type { PagerKind } from './types.js';
 
 const row = (date: string, message: string, name: string) =>
@@ -211,5 +212,54 @@ describe('aircraft in unit lists', () => {
     ]);
     expect(merged).toHaveLength(1);
     expect(merged[0]!.notes).toEqual(['All aircraft released, 8 drops total']);
+  });
+});
+
+describe('CFS incidents feed', () => {
+  // Real entries from cfs_current_incidents.json (12 Dec 2026), trimmed.
+  const FEED = [
+    {
+      id: 'F2612120127',
+      agency: 'MFS',
+      location: { name: 'WINGFIELD' },
+      incident: { type: 'STRUCTURE FIRE', status: 'Going', level: 'L1' },
+      resources: { ground: 4, aircraft: 0 },
+      messages: [],
+    },
+    {
+      id: 'F2612120084',
+      incident: { status: 'Contained' },
+      resources: { ground: '15', aircraft: 2 },
+      messages: [
+        { title: 'WEAVERS, YORKETOWN', is_warning: false },
+        { title: 'Advice - Yorketown', is_warning: true },
+      ],
+    },
+    { id: 'F2612110164', incident: { status: 'Safe' }, resources: { ground: 0, aircraft: 0 } },
+    { id: 'nonsense', incident: { status: 'Going' } },
+    { id: 'F2612120001' },
+  ];
+  const statuses = parseIncidents(FEED);
+
+  it('keys incidents by the id mergePages gives the same incident', () => {
+    expect([...statuses.keys()]).toEqual(['fire-127-12/12/26', 'fire-84-12/12/26', 'fire-164-11/12/26']);
+    // INC0164 from the pages above has the same shape of id.
+    expect(byId('fire-164-12/12/26').kind).toBe('fire');
+  });
+
+  it('reads status, resources and warnings', () => {
+    expect(statuses.get('fire-127-12/12/26')).toEqual({ status: 'Going', ground: 4, aircraft: 0, warnings: [] });
+    expect(statuses.get('fire-84-12/12/26')).toEqual({ status: 'Contained', ground: 15, aircraft: 2, warnings: ['Advice - Yorketown'] });
+  });
+
+  it('counts Going and Contained as still active', () => {
+    expect(isActive(statuses.get('fire-127-12/12/26')!)).toBe(true);
+    expect(isActive(statuses.get('fire-84-12/12/26')!)).toBe(true);
+    expect(isActive(statuses.get('fire-164-11/12/26')!)).toBe(false);
+    expect(isActive({ status: 'Controlled', ground: 0, aircraft: 0, warnings: [] })).toBe(false);
+  });
+
+  it('ignores anything that is not a list', () => {
+    expect(parseIncidents({ error: 'unavailable' }).size).toBe(0);
   });
 });

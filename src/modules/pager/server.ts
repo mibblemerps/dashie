@@ -1,6 +1,7 @@
 import { defineModule, importanceSetting, type ModuleContext } from '../../server/module-api.js';
 import { filterItems, mergePages, parseRows, type RawPage, type SortOrder, sortItems } from './feed.js';
-import type { PagerData, PagerItem, PagerKind, PagerRow } from './types.js';
+import { INCIDENTS_URL, isActive, parseIncidents } from './incidents.js';
+import type { IncidentStatus, PagerData, PagerItem, PagerKind, PagerRow } from './types.js';
 
 interface PagerSettings {
   sortOrder: string;
@@ -12,6 +13,8 @@ interface PagerSettings {
   showVehicles: boolean;
   showAircraft: boolean;
   showPaged: boolean;
+  incidentStatus: boolean;
+  keepActive: boolean;
   windowMinutes: number;
   maxShown: number;
   refreshSeconds: number;
@@ -33,6 +36,12 @@ interface UpdateResponse {
 }
 
 type Fetch = typeof fetch;
+
+/** How often to check the CFS incidents feed. It changes every few minutes at most. */
+const INCIDENTS_REFRESH_MS = 60_000;
+
+/** How far back pages are kept (and first fetched) so long-running incidents can stay shown. */
+const KEEP_ACTIVE_MS = 12 * 3_600_000;
 
 export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)) {
   return defineModule<PagerSettings>({
@@ -106,6 +115,22 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
         hint: 'Messages that aren’t an incident, like “please acknowledge” or air ops notices.',
       },
       {
+        id: 'incidentStatus',
+        category: 'CFS incidents',
+        name: 'Show live status from the CFS incidents feed',
+        type: 'bool',
+        default: true,
+        hint: 'Going, Contained, Controlled or Safe, and how many resources are on scene now. MFS/CFS incidents only.',
+      },
+      {
+        id: 'keepActive',
+        category: 'CFS incidents',
+        name: 'Keep incidents shown while they’re still going',
+        type: 'bool',
+        default: true,
+        hint: 'Going or Contained incidents stay in the list after their last page is older than the time window (up to 12 hours).',
+      },
+      {
         id: 'bigLevel',
         category: 'Big incidents',
         name: 'Big incident is alarm level',
@@ -156,10 +181,17 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
         order === 'level' ? 'biggest first' : 'latest first',
       ].join(' · ');
 
+      const keepActive = settings.incidentStatus && settings.keepActive;
+      /** Pages are kept this long, so an incident that's still going has its pages when its last one ages out. */
+      const keepMs = keepActive ? Math.max(windowMs, KEEP_ACTIVE_MS) : windowMs;
+
       const pages = new Map<string, RawPage>();
       /** Unix seconds to ask the feed for pages since. */
-      let since = Math.floor((Date.now() - windowMs) / 1000);
+      let since = Math.floor((Date.now() - keepMs) / 1000);
       let loaded = false;
+      let pagerError: string | undefined;
+      /** From the CFS incidents feed, by pager item id. */
+      let incidents = new Map<string, IncidentStatus>();
       const alerts = createAlerts(ctx, settings.bigRaisesAlert, windowMs);
 
       let importance: number | null = null;
@@ -171,14 +203,22 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
 
       ctx.publish({ status: 'loading' } satisfies PagerData);
 
-      const show = (error?: string) => {
+      const show = () => {
         const now = Date.now();
-        for (const [key, page] of pages) if (now - page.time > windowMs) pages.delete(key);
-        const items = sortItems(filterItems(mergePages([...pages.values()]), { adelaideOnly: settings.adelaideOnly, kinds }), order);
+        for (const [key, page] of pages) if (now - page.time > keepMs) pages.delete(key);
+        const statusOf = (it: PagerItem) => (settings.incidentStatus ? (incidents.get(it.id) ?? null) : null);
+        const visible = (it: PagerItem) => {
+          if (now - it.time <= windowMs) return true;
+          const status = keepActive ? statusOf(it) : null;
+          return status !== null && isActive(status);
+        };
+        const merged = mergePages([...pages.values()]).filter(visible);
+        const items = sortItems(filterItems(merged, { adelaideOnly: settings.adelaideOnly, kinds }), order);
         const big = items.filter(isBig);
         const rows: PagerRow[] = items
           .slice(0, settings.maxShown)
-          .map((it) => ({ ...it, highlight: settings.bigHighlights && isBig(it) }));
+          .map((it) => ({ ...it, highlight: settings.bigHighlights && isBig(it), incident: statusOf(it) }));
+        const error = pagerError;
         ctx.publish({
           status: 'ok',
           items: rows,
@@ -212,17 +252,44 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
           const next = Number(body.timestamp);
           if (Number.isFinite(next) && next > 0) since = next;
           loaded = true;
+          pagerError = undefined;
           show();
         } catch (err) {
           if (ctx.signal.aborted) return;
           const message = err instanceof Error ? err.message : String(err);
           ctx.log.warn('refresh failed:', message);
           // Keep showing what we have, flagged as stale.
-          if (loaded) show(message);
+          pagerError = message;
+          if (loaded) show();
           else ctx.publish({ status: 'error', message: `Couldn’t reach the paging feed: ${message}` } satisfies PagerData);
         }
       };
 
+      // A failure here keeps the last statuses: the pages still work without them.
+      const refreshIncidents = async () => {
+        try {
+          const res = await fetchImpl(INCIDENTS_URL, {
+            signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(20_000)]),
+            headers: { 'User-Agent': 'Dashie dashboard' },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          // When the file is briefly unavailable the server answers 200 with an HTML page.
+          const text = await res.text();
+          let json: unknown;
+          try {
+            json = JSON.parse(text);
+          } catch {
+            throw new Error('the feed returned something other than JSON');
+          }
+          incidents = parseIncidents(json);
+          if (loaded) show();
+        } catch (err) {
+          if (ctx.signal.aborted) return;
+          ctx.log.warn('CFS incidents refresh failed:', err instanceof Error ? err.message : String(err));
+        }
+      };
+
+      if (settings.incidentStatus) ctx.interval(refreshIncidents, INCIDENTS_REFRESH_MS, true);
       ctx.interval(refresh, settings.refreshSeconds * 1000, true);
     },
   });

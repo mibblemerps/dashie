@@ -61,6 +61,19 @@
   overflow: hidden;
 }
 
+.module--pager .pager-status {
+  margin-top: 0.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module--pager .pager-status-text {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .module--pager .pager-resources {
   display: flex;
   gap: 0.4em;
@@ -89,6 +102,7 @@
 /* Small cells: one line per row. */
 @container (max-height: 16em) {
   .module--pager .pager-detail,
+  .module--pager .pager-status,
   .module--pager .pager-vehicles,
   .module--pager .pager-summary {
     display: none;

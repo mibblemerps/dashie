@@ -1,5 +1,5 @@
 import { defineClientModule, formatRelativeTime, h, moduleHeader } from '../../client/dashboard/module-api.js';
-import type { PagerData, PagerRow } from './types.js';
+import type { IncidentStatus, PagerData, PagerRow } from './types.js';
 import './pager.css';
 
 export default defineClientModule<PagerData>({
@@ -67,6 +67,8 @@ function renderRow(it: PagerRow, showVehicles: boolean, showAircraft: boolean, s
   );
   item.append(top);
 
+  if (it.incident) item.append(statusLine(it.incident));
+
   const extra = [it.detail, ...it.notes].filter(Boolean);
   if (showPaged && it.kind !== 'info' && it.kind !== 'air' && it.sources.length) extra.push(`Paged: ${it.sources.join(', ')}`);
   if (extra.length) item.append(h('div', 'pager-detail text-sm muted', extra.join(' · ')));
@@ -80,6 +82,32 @@ function renderRow(it: PagerRow, showVehicles: boolean, showAircraft: boolean, s
     item.append(resourceLine('🚒', label, 'pager-vehicles muted'));
   }
   return item;
+}
+
+/** "Going · 4 resources · 2 aircraft", from the CFS incidents feed. */
+function statusLine(incident: IncidentStatus): HTMLElement {
+  const line = h('div', 'pager-status text-sm');
+  line.append(h('span', `pager-status-text ${statusTone(incident.status)}`, incident.status));
+  const counts = [
+    incident.ground ? `${incident.ground} ${incident.ground === 1 ? 'resource' : 'resources'}` : '',
+    incident.aircraft ? `${incident.aircraft} aircraft` : '',
+  ].filter(Boolean);
+  if (counts.length) line.append(h('span', 'muted', ` · ${counts.join(' · ')}`));
+  for (const warning of incident.warnings) line.append(h('span', 'warn', ` · ⚠ ${warning}`));
+  return line;
+}
+
+function statusTone(status: string): string {
+  switch (status.toLowerCase()) {
+    case 'going':
+      return 'danger';
+    case 'contained':
+      return 'warn';
+    case 'controlled':
+      return 'accent';
+    default:
+      return 'muted';
+  }
 }
 
 function resourceLine(icon: string, text: string, className: string): HTMLElement {
