@@ -1,8 +1,8 @@
 import type { Alert, ModuleSize, NumberSetting, SettingDefinition, SettingValue, SettingValues } from '../shared/types.js';
 import type { RaiseAlert } from './alerts.js';
-import type { HaEntityState } from './homeassistant.js';
+import type { HaEntityState, HaHistoryPoint } from './homeassistant.js';
 
-export type { HaEntityState } from './homeassistant.js';
+export type { HaEntityState, HaHistoryPoint } from './homeassistant.js';
 export { HomeAssistantError, numericState } from './homeassistant.js';
 
 /**
@@ -77,6 +77,10 @@ interface BaseContext<S extends Record<keyof S, SettingValue>> {
     getState(entityId: string): Promise<HaEntityState>;
     /** Every entity's state in one request, keyed by entity ID. Throws like getState. */
     getStates(): Promise<Map<string, HaEntityState>>;
+    /** State changes since `start`, oldest first, starting with the state at `start`. Throws like getState. */
+    getHistory(entityIds: string[], start: Date): Promise<Map<string, HaHistoryPoint[]>>;
+    /** HA's time zone, e.g. "Australia/Adelaide". Use it for "today", since the server may run in UTC. */
+    getTimeZone(): Promise<string>;
   };
 
   log: {

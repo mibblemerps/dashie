@@ -395,6 +395,8 @@ export class Dashboard {
         },
         getState: (entityId) => ha.getState(entityId, running.abort.signal),
         getStates: () => ha.getStates(running.abort.signal),
+        getHistory: (entityIds, start) => ha.getHistory(entityIds, start, running.abort.signal),
+        getTimeZone: () => ha.getTimeZone(running.abort.signal),
       },
       log,
     } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance' | 'assets'>;

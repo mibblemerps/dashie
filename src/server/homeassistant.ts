@@ -17,6 +17,13 @@ export interface HaEntityState {
   last_updated: string;
 }
 
+/** One state change from `/api/history`. */
+export interface HaHistoryPoint {
+  state: string;
+  /** Epoch ms of the change. */
+  at: number;
+}
+
 export class HomeAssistantError extends Error {
   override name = 'HomeAssistantError';
 }
@@ -62,6 +69,43 @@ export class HomeAssistant {
     const states = await this.request<HaEntityState[]>('/api/states', signal);
     if (!Array.isArray(states)) throw new HomeAssistantError('Home Assistant sent an unexpected list of states');
     return new Map(states.map((s) => [s.entity_id, s]));
+  }
+
+  /**
+   * Each entity's state changes from `start` until now, oldest first. HA puts the
+   * state at `start` first, so the list always begins with a baseline.
+   */
+  async getHistory(entityIds: string[], start: Date, signal?: AbortSignal): Promise<Map<string, HaHistoryPoint[]>> {
+    const result = new Map<string, HaHistoryPoint[]>(entityIds.map((id) => [id, []]));
+    if (entityIds.length === 0) return result;
+    const query = `filter_entity_id=${entityIds.map(encodeURIComponent).join(',')}&minimal_response&no_attributes`;
+    const body = await this.request<unknown>(`/api/history/period/${start.toISOString()}?${query}`, signal);
+    if (!Array.isArray(body)) throw new HomeAssistantError('Home Assistant sent unexpected history');
+    for (const series of body) {
+      if (!Array.isArray(series) || series.length === 0) continue;
+      // With minimal_response only the first point names its entity.
+      const entityId = (series[0] as { entity_id?: string }).entity_id;
+      const points = entityId ? result.get(entityId) : undefined;
+      if (!points) continue;
+      for (const p of series as { state?: unknown; last_changed?: string }[]) {
+        const at = Date.parse(p.last_changed ?? '');
+        if (typeof p.state === 'string' && Number.isFinite(at)) points.push({ state: p.state, at });
+      }
+    }
+    return result;
+  }
+
+  private timeZone: { url: string; zone: string } | null = null;
+
+  /** HA's time zone, e.g. "Australia/Adelaide". Cached per URL. */
+  async getTimeZone(signal?: AbortSignal): Promise<string> {
+    const { url } = this.getConfig();
+    if (this.timeZone?.url === url) return this.timeZone.zone;
+    const body = await this.request<{ time_zone?: string }>('/api/config', signal);
+    const zone = body.time_zone;
+    if (!zone) throw new HomeAssistantError('Home Assistant didn’t say which time zone it’s in');
+    this.timeZone = { url, zone };
+    return zone;
   }
 
   /** Checks a URL/token pair (saved or not) and returns HA's location name and version. */

@@ -64,6 +64,37 @@ describe('HomeAssistant', () => {
     expect(states.get('light.b')?.state).toBe('on');
   });
 
+  it('fetches history since a time, grouped by entity', async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json([
+        [
+          { entity_id: 'sensor.a', state: '10', last_changed: '2026-12-11T13:30:00Z' },
+          { state: '12', last_changed: '2026-12-11T14:00:00Z' },
+        ],
+        [{ entity_id: 'sensor.b', state: 'unavailable', last_changed: '2026-12-11T13:30:00Z' }],
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const history = await ha().getHistory(['sensor.a', 'sensor.b'], new Date('2026-12-11T13:30:00Z'));
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(
+      'http://ha.local:8123/api/history/period/2026-12-11T13:30:00.000Z?filter_entity_id=sensor.a,sensor.b&minimal_response&no_attributes',
+    );
+    expect(history.get('sensor.a')).toEqual([
+      { state: '10', at: Date.parse('2026-12-11T13:30:00Z') },
+      { state: '12', at: Date.parse('2026-12-11T14:00:00Z') },
+    ]);
+    expect(history.get('sensor.b')).toHaveLength(1);
+  });
+
+  it('fetches the time zone once', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ time_zone: 'Australia/Adelaide' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = ha();
+    expect(await client.getTimeZone()).toBe('Australia/Adelaide');
+    expect(await client.getTimeZone()).toBe('Australia/Adelaide');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it('explains common failures', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 401 })));
     await expect(ha().getState('sensor.x')).rejects.toThrow(/rejected the access token/);

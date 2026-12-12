@@ -1,6 +1,13 @@
 import type { SettingDefinition } from '../../shared/types.js';
-import { defineModule, importanceSetting, numericState, type HaEntityState } from '../../server/module-api.js';
+import {
+  defineModule,
+  importanceSetting,
+  numericState,
+  type HaEntityState,
+  type HaHistoryPoint,
+} from '../../server/module-api.js';
 import type { WaterData, WaterMeter } from './types.js';
+import { hourlyUsage, localHour, startOfDay } from './usage.js';
 
 interface WaterSettings {
   houseName: string;
@@ -34,22 +41,34 @@ function read(states: Map<string, HaEntityState>, entityId: string): Reading {
   return { text: r.unit ? `${formatNumber(r.value)} ${r.unit}` : formatNumber(r.value), value: r.value };
 }
 
+/** Today's use for a meter: hourly amounts, or why there are none. */
+export type Usage = { hourly: number[] } | { problem: string };
+
 /** One meter's card, or null when neither entity is set. */
 export function meter(
   name: string,
   flowId: string,
   totalId: string,
   states: Map<string, HaEntityState>,
+  usage: Usage | null,
 ): WaterMeter | null {
   if (!flowId && !totalId) return null;
   const flow = flowId ? read(states, flowId) : null;
-  const total = totalId ? read(states, totalId) : null;
-  const problems = [flow, total].flatMap((r) => (r && 'problem' in r ? [r.problem] : []));
+  const problems = flow && 'problem' in flow ? [flow.problem] : [];
+  let hourly: number[] | null = null;
+  if (totalId && usage) {
+    if ('problem' in usage) problems.push(`Couldn’t work out today’s use: ${usage.problem}`);
+    else hourly = usage.hourly;
+  }
+  const unitAttr = totalId ? states.get(totalId)?.attributes.unit_of_measurement : undefined;
+  const unit = typeof unitAttr === 'string' && unitAttr ? unitAttr : 'L';
   return {
     name,
     flow: flow && 'text' in flow ? flow.text : null,
     flowing: !!flow && 'value' in flow && flow.value > FLOWING_MIN,
-    total: total && 'text' in total ? total.text : null,
+    today: hourly ? `${formatNumber(hourly.reduce((a, b) => a + b, 0))} ${unit}` : null,
+    hourly,
+    unit,
     ...(problems.length ? { problem: problems.join('; ') } : {}),
   };
 }
@@ -66,8 +85,8 @@ const entitySetting = (id: keyof WaterSettings, category: string, name: string, 
 export default defineModule<WaterSettings>({
   id: 'water',
   name: 'Water',
-  description: 'Water flowing now and total used, from Home Assistant water meters for the house and the backyard.',
-  size: { w: 4, h: 2 },
+  description: 'Water used today, with an hourly graph, and water flowing now, from Home Assistant water meters.',
+  size: { w: 4, h: 3 },
   defaultImportance: 0.2,
   settings: [
     { id: 'refreshSeconds', name: 'Check every (seconds)', type: 'number', default: 10, min: 5, max: 300 },
@@ -91,10 +110,35 @@ export default defineModule<WaterSettings>({
   start(ctx) {
     const { settings } = ctx;
     const s = (v: string) => v.trim();
+    const meters = [
+      { name: s(settings.houseName) || 'House', flowId: s(settings.houseFlow), totalId: s(settings.houseTotal) },
+      { name: s(settings.yardName) || 'Backyard', flowId: s(settings.yardFlow), totalId: s(settings.yardTotal) },
+    ];
+    const totalIds = meters.map((m) => m.totalId).filter(Boolean);
     ctx.setImportance(settings.importance);
 
-    let last: WaterMeter[] | null = null;
+    /** Today's state changes for each total sensor, fetched at start and again after midnight. */
+    let day: { start: number; timeZone: string; points: Map<string, HaHistoryPoint[]> } | null = null;
+    let historyError = 'not loaded yet';
+    let last: Extract<WaterData, { status: 'ok' }> | null = null;
     ctx.publish({ status: 'loading' } satisfies WaterData);
+
+    /** Makes sure `day` covers today, fetching history after a restart or midnight. */
+    const loadDay = async (now: number) => {
+      if (totalIds.length === 0) return;
+      try {
+        const timeZone = day?.timeZone ?? (await ctx.homeAssistant.getTimeZone());
+        const start = startOfDay(now, timeZone);
+        if (day?.start === start) return;
+        day = null;
+        const points = await ctx.homeAssistant.getHistory(totalIds, new Date(start));
+        day = { start, timeZone, points };
+      } catch (err) {
+        if (ctx.signal.aborted) return;
+        historyError = err instanceof Error ? err.message : String(err);
+        ctx.log.warn('history failed:', historyError);
+      }
+    };
 
     const refresh = async () => {
       try {
@@ -106,18 +150,42 @@ export default defineModule<WaterSettings>({
           } satisfies WaterData);
           return;
         }
+        const now = Date.now();
+        await loadDay(now);
         const states = await ctx.homeAssistant.getStates();
-        const meters = [
-          meter(s(settings.houseName) || 'House', s(settings.houseFlow), s(settings.houseTotal), states),
-          meter(s(settings.yardName) || 'Backyard', s(settings.yardFlow), s(settings.yardTotal), states),
-        ].filter((m): m is WaterMeter => m !== null);
-        last = meters;
-        ctx.publish({ status: 'ok', meters } satisfies WaterData);
+        if (ctx.signal.aborted) return;
+        const today = day;
+        if (today) {
+          // Extend today's history with the live reading rather than fetching it again.
+          for (const id of totalIds) {
+            const entity = states.get(id);
+            const points = today.points.get(id);
+            if (!entity || !points) continue;
+            const lastPoint = points.at(-1);
+            if (lastPoint?.state === entity.state) continue;
+            const changed = Date.parse(entity.last_changed);
+            const at = Math.max(Number.isFinite(changed) ? changed : now, lastPoint?.at ?? 0);
+            points.push({ state: entity.state, at });
+          }
+        }
+        const usageFor = (totalId: string): Usage | null => {
+          if (!totalId) return null;
+          if (!today) return { problem: historyError };
+          return { hourly: hourlyUsage(today.points.get(totalId) ?? [], today.start, today.timeZone) };
+        };
+        last = {
+          status: 'ok',
+          meters: meters
+            .map((m) => meter(m.name, m.flowId, m.totalId, states, usageFor(m.totalId)))
+            .filter((m): m is WaterMeter => m !== null),
+          currentHour: today ? localHour(now, today.timeZone) : new Date(now).getHours(),
+        };
+        ctx.publish(last satisfies WaterData);
       } catch (err) {
         if (ctx.signal.aborted) return;
         const message = err instanceof Error ? err.message : String(err);
         ctx.log.warn('refresh failed:', message);
-        if (last) ctx.publish({ status: 'ok', meters: last, error: message } satisfies WaterData);
+        if (last) ctx.publish({ ...last, error: message } satisfies WaterData);
         else ctx.publish({ status: 'error', message } satisfies WaterData);
       }
     };
