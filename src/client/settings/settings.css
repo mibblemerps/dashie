@@ -201,16 +201,12 @@ button:focus-visible {
 .module-card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .module-card-title h2 { margin: 0; }
 .module-card-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-.settings-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0 20px;
-}
+.settings-form { display: grid; }
 
 /* ---- Modal ---- */
 
 .modal {
-  width: min(720px, calc(100vw - 32px));
+  width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   padding: 0;
   border: 1px solid var(--border);
