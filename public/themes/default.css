@@ -1,0 +1,188 @@
+/*
+ * Dashie default theme.
+ *
+ * A theme is one CSS file in public/themes/. It should define the variables
+ * below and style the standard classes. Modules only use these classes and
+ * variables, so swapping the file re-themes the whole dashboard.
+ *
+ * Standard classes:
+ *   .module                 a module's cell (also .module--<id>, .module--pinned)
+ *   .module--highlight      module wants attention (e.g. System when hot)
+ *   .module-header/-icon/-title   optional title row
+ *   .module-body            main content area
+ *   .module-message         centred status text (loading, empty, unconfigured)
+ *   .module-error           module failed to start or render
+ *   .text-xl/-lg/-md/-sm    type scale (sizes relative to the module's cell)
+ *   .muted .accent .warn .danger   text tones
+ *   .surface-alt            inset box inside a module
+ *   .list .list-item .highlight     lists; .highlight = emphasised item
+ *   .badge                  small count pill
+ *   .meter .meter-fill(--warn|--danger)   progress bar
+ *   body.dashie--disconnected      lost connection to the server
+ */
+
+:root {
+  --dashie-bg: #0b0e14;
+  --dashie-surface: #151a23;
+  --dashie-surface-alt: #1d2430;
+  --dashie-border: #232b38;
+  --dashie-text: #e6e9ef;
+  --dashie-text-muted: #8a93a6;
+  --dashie-accent: #5eb3ff;
+  --dashie-warn: #f2b84b;
+  --dashie-danger: #ff6b6b;
+  --dashie-highlight-bg: #2a2412;
+  --dashie-highlight-border: #f2b84b;
+
+  --dashie-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --dashie-radius: 14px;
+  --dashie-radius-sm: 8px;
+  --dashie-gap: 10px;
+  --dashie-gap-sm: 6px;
+  --dashie-padding: clamp(8px, 1.2vmin, 18px);
+}
+
+body.dashie {
+  background: var(--dashie-bg);
+  color: var(--dashie-text);
+  font-family: var(--dashie-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.dashie-grid {
+  gap: var(--dashie-gap);
+  padding: var(--dashie-gap);
+}
+
+/* ---- Module chrome ---- */
+
+.module {
+  background: var(--dashie-surface);
+  border: 1px solid var(--dashie-border);
+  border-radius: var(--dashie-radius);
+  padding: var(--dashie-padding);
+  gap: var(--dashie-gap-sm);
+  font-size: clamp(12px, 1.9vmin, 30px);
+  transition: border-color 0.3s, background-color 0.3s;
+}
+
+.module--highlight {
+  background: var(--dashie-highlight-bg);
+  border-color: var(--dashie-highlight-border);
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.85em;
+  color: var(--dashie-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.module-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module-icon {
+  text-transform: none;
+}
+
+.module-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+}
+
+.module-error {
+  color: var(--dashie-danger);
+}
+
+/* ---- Type & tones ---- */
+
+.text-xl { font-size: 2.6em; line-height: 1.05; }
+.text-lg { font-size: 1.5em; line-height: 1.15; }
+.text-md { font-size: 1.05em; }
+.text-sm { font-size: 0.8em; }
+
+.muted { color: var(--dashie-text-muted); }
+.accent { color: var(--dashie-accent); }
+.warn { color: var(--dashie-warn); }
+.danger { color: var(--dashie-danger); }
+
+.surface-alt { background: var(--dashie-surface-alt); }
+
+/* ---- Lists ---- */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+}
+
+.list-item {
+  background: var(--dashie-surface-alt);
+  border: 1px solid transparent;
+  border-radius: var(--dashie-radius-sm);
+  padding: 0.45em 0.6em;
+  font-size: 0.85em;
+}
+
+.list-item.highlight {
+  background: var(--dashie-highlight-bg);
+  border-color: var(--dashie-highlight-border);
+}
+
+.badge {
+  margin-left: auto;
+  background: var(--dashie-accent);
+  color: var(--dashie-bg);
+  border-radius: 999px;
+  padding: 0 0.55em;
+  font-size: 0.9em;
+  letter-spacing: 0;
+}
+
+/* ---- Meter ---- */
+
+.meter {
+  height: 0.35em;
+  border-radius: 999px;
+  background: var(--dashie-surface-alt);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--dashie-accent);
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+
+.meter-fill--warn { background: var(--dashie-warn); }
+.meter-fill--danger { background: var(--dashie-danger); }
+
+/* ---- Connection state ---- */
+
+/* A small, unobtrusive dot in the corner while reconnecting. */
+body.dashie--disconnected::after {
+  content: '';
+  position: fixed;
+  right: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dashie-danger);
+  opacity: 0.8;
+}

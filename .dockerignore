@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+.env
+.idea
+.git
+*.tmp
+deploy
+Dockerfile
+compose.yaml

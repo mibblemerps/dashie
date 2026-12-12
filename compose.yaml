@@ -1,0 +1,13 @@
+services:
+  dashie:
+    build: .
+    image: dashie:latest
+    container_name: dashie
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Settings, layout and password hash. Must be writable by UID 1000 (the container's "node" user).
+      - ./data:/app/data
+    # environment:
+    #   TZ: Australia/Sydney   # only affects server log timestamps; the Clock module uses the browser's time

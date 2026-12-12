@@ -1,0 +1,7 @@
+// Front-end halves of all modules. Keep in sync with registry.server.ts.
+import type { ClientModule } from '../client/dashboard/module-api.js';
+import alerts from './alerts/client.js';
+import clock from './clock/client.js';
+import weather from './weather/client.js';
+
+export const clientModules: ClientModule<any>[] = [clock, weather, alerts];

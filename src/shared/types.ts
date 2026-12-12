@@ -1,0 +1,164 @@
+// Types shared between the server, the dashboard and the settings page.
+
+export type SettingValue = string | number | boolean | null;
+export type SettingValues = Record<string, SettingValue>;
+
+interface SettingBase {
+  /** Key used in the module's settings object. */
+  id: string;
+  /** Label shown on the settings page. */
+  name: string;
+  /** Subtext shown on the settings page to explain the setting. */
+  hint?: string;
+}
+
+export interface NumberSetting extends SettingBase {
+  type: 'number';
+  /** `null` means "not set" (the module decides what that means). */
+  default: number | null;
+  min?: number;
+  max?: number;
+  /** Step for the input control, e.g. 0.05 for importance scores. */
+  step?: number;
+}
+
+export interface StringSetting extends SettingBase {
+  type: 'string';
+  default: string;
+  /** Masked on the settings page and never sent back to the browser. */
+  secret?: boolean;
+  placeholder?: string;
+}
+
+export interface BoolSetting extends SettingBase {
+  type: 'bool';
+  default: boolean;
+}
+
+export interface EnumSetting extends SettingBase {
+  type: 'enum';
+  default: string;
+  options: { value: string; label: string }[];
+}
+
+export type SettingDefinition = NumberSetting | StringSetting | BoolSetting | EnumSetting;
+
+export interface GridSize {
+  cols: number;
+  rows: number;
+}
+
+export interface ModuleSize {
+  w: number;
+  h: number;
+}
+
+export interface GridPosition {
+  x: number;
+  y: number;
+}
+
+export interface Placement extends GridPosition, ModuleSize {
+  moduleId: string;
+  pinned: boolean;
+}
+
+export interface Layout {
+  grid: GridSize;
+  placements: Placement[];
+  /** Dynamic modules that wanted to show but didn't fit. */
+  dropped: string[];
+}
+
+export interface Alert {
+  /** Namespaced as `<moduleId>:<alertId>`. */
+  id: string;
+  /** Module that raised the alert. */
+  source: string;
+  /** Emoji or short text shown next to the alert. */
+  icon: string;
+  name: string;
+  /** Optional image URL. */
+  image?: string;
+  body: string;
+  /** Epoch milliseconds of when the alert was last raised. */
+  time: number;
+  persistent: boolean;
+}
+
+// ---- WebSocket protocol (server -> dashboard) ----
+
+export type ServerMessage =
+  | {
+      type: 'init';
+      buildId: string;
+      layout: Layout;
+      data: Record<string, unknown>;
+      errors: Record<string, string>;
+    }
+  | { type: 'layout'; layout: Layout }
+  | { type: 'data'; moduleId: string; data: unknown }
+  /** `message: null` clears a previous error. */
+  | { type: 'moduleError'; moduleId: string; message: string | null }
+  | { type: 'reload' }
+  | { type: 'ping' };
+
+// ---- Settings API ----
+
+export interface ModuleInfo {
+  id: string;
+  name: string;
+  description: string;
+  /** Current size (the user's override, or the default). */
+  size: ModuleSize;
+  defaultSize: ModuleSize;
+  minSize: ModuleSize;
+  /** Largest allowed size, already capped to the grid. */
+  maxSize: ModuleSize;
+  settingsSchema: SettingDefinition[];
+  enabled: boolean;
+  pinned: GridPosition | null;
+  /** Secret values are replaced by `null`; see `secretsSet`. */
+  settings: SettingValues;
+  /** Which secret settings currently have a value. */
+  secretsSet: string[];
+  /** Current importance, or `null` if the module isn't running. */
+  importance: number | null;
+}
+
+export interface SettingsState {
+  general: {
+    theme: string;
+    grid: GridSize;
+    hasPassword: boolean;
+    homeAssistant: { url: string; hasToken: boolean };
+  };
+  themes: string[];
+  modules: ModuleInfo[];
+  layout: Layout;
+}
+
+export interface ModuleUpdate {
+  enabled?: boolean;
+  pinned?: GridPosition | null;
+  /** null resets to the module's default size. */
+  size?: ModuleSize | null;
+  settings?: SettingValues;
+}
+
+export interface GeneralUpdate {
+  theme?: string;
+  grid?: GridSize;
+  homeAssistant?: HomeAssistantUpdate;
+}
+
+export interface HomeAssistantUpdate {
+  url?: string;
+  /** Omitted keeps the saved token; null or '' removes it. */
+  token?: string | null;
+}
+
+export interface HomeAssistantTestResult {
+  ok: boolean;
+  message: string;
+}

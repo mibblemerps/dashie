@@ -1,0 +1,9 @@
+// Server halves of all modules. To add a module, import it here and in
+// registry.client.ts. (A static registry keeps type-checking and bundling simple;
+// see README for the trade-off versus scanning a directory at runtime.)
+import type { ServerModule } from '../server/module-api.js';
+import alerts from './alerts/server.js';
+import clock from './clock/server.js';
+import weather from './weather/server.js';
+
+export const serverModules: ServerModule<any>[] = [clock, weather, alerts];

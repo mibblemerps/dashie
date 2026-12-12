@@ -1,0 +1,29 @@
+.module--clock .clock-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.25em;
+}
+
+.module--clock .clock-time {
+  font-size: min(34cqh, 18cqw);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.module--clock .clock-date {
+  font-size: min(11cqh, 7cqw);
+}
+
+@container (max-height: 7em) {
+  .module--clock .clock-date {
+    display: none;
+  }
+  .module--clock .clock-time {
+    font-size: min(60cqh, 22cqw);
+  }
+}

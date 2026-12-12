@@ -1,0 +1,84 @@
+.module--weather .weather-body {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--dashie-gap-sm);
+}
+
+.module--weather .weather-current {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 0;
+}
+
+.module--weather .weather-temp {
+  font-size: min(30cqh, 22cqw);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.module--weather .weather-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  min-width: 0;
+}
+
+.module--weather .weather-forecast {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--dashie-gap-sm);
+}
+
+.module--weather .weather-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3em 0.2em;
+  border-radius: var(--dashie-radius-sm);
+  font-size: min(7cqh, 4.2cqw);
+  font-variant-numeric: tabular-nums;
+}
+
+.module--weather .weather-day-icon {
+  font-size: 1.5em;
+  line-height: 1.2;
+}
+
+.module--weather .weather-flags {
+  display: flex;
+  gap: 0.3em;
+  margin-left: auto;
+}
+
+.module--weather .weather-station {
+  font-size: 0.8em;
+}
+
+/*
+ * WHO UV index colours. Red and violet are lightened from the official
+ * #d8001d / #6b49c8 so they stay readable on dark backgrounds. Themes can
+ * override them by setting the variables.
+ */
+.module--weather .weather-uv--low { color: var(--weather-uv-low, #3cb521); }
+.module--weather .weather-uv--moderate { color: var(--weather-uv-moderate, #f7e400); }
+.module--weather .weather-uv--high { color: var(--weather-uv-high, #f85900); }
+.module--weather .weather-uv--very-high { color: var(--weather-uv-very-high, #ff3b3b); }
+.module--weather .weather-uv--extreme { color: var(--weather-uv-extreme, #a27cff); }
+
+/* Smaller sizes: drop the forecast, then the secondary details. */
+@container (max-height: 14em) {
+  .module--weather .weather-body {
+    grid-template-rows: 1fr;
+  }
+  .module--weather .weather-forecast {
+    display: none;
+  }
+}
+
+@container (max-width: 15em) {
+  .module--weather .weather-details > :not(:first-child) {
+    display: none;
+  }
+}
