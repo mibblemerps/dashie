@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultConfig, effectiveSize, maxSize, normalizeConfig, validateConfig } from './config.js';
+import { defaultConfig, effectiveSize, normalizeConfig, validateConfig } from './config.js';
 import type { ServerModule } from './module-api.js';
 import { redactSecrets, resolveSettings, validateSettingsUpdate } from './settings-schema.js';
 import { hashPassword, verifyPassword } from './auth.js';
@@ -61,7 +61,7 @@ describe('renamed modules', () => {
 });
 
 describe('module sizes', () => {
-  const sized = [{ ...mod('a', 4, 2), maxSize: { w: 6, h: 4 } }, mod('b', 2, 2)];
+  const sized = [mod('a', 4, 2), mod('b', 2, 2)];
   const withSize = (size: { w: number; h: number }, pinned: { x: number; y: number } | null = null) => {
     const cfg = config({ b: { x: 8, y: 0 } });
     cfg.modules.a = { enabled: true, pinned, size, settings: {} };
@@ -73,16 +73,12 @@ describe('module sizes', () => {
     expect(effectiveSize(sized[0]!, { enabled: true, pinned: null, settings: {} })).toEqual({ w: 4, h: 2 });
   });
 
-  it('allows any size from 1×1 up to the max', () => {
+  it('allows any size from 1×1 up to the grid', () => {
     expect(() => validateConfig(withSize({ w: 1, h: 1 }), sized)).not.toThrow();
     expect(() => validateConfig(withSize({ w: 0, h: 1 }), sized)).toThrow(/at least 1×1/);
-    expect(() => validateConfig(withSize({ w: 7, h: 2 }), sized)).toThrow(/bigger than 6×4/);
+    expect(() => validateConfig(withSize({ w: 16, h: 9 }), sized)).not.toThrow();
+    expect(() => validateConfig(withSize({ w: 17, h: 2 }), sized)).toThrow(/bigger than the 16×9 grid/);
     expect(() => validateConfig(withSize({ w: 2.5, h: 2 }), sized)).toThrow(/whole cells/);
-  });
-
-  it('caps max size to the grid', () => {
-    expect(maxSize(sized[0]!, { cols: 5, rows: 9 })).toEqual({ w: 5, h: 4 });
-    expect(maxSize(sized[1]!, { cols: 5, rows: 3 })).toEqual({ w: 5, h: 3 });
   });
 
   it('checks pinned overlap and bounds using the resized size', () => {

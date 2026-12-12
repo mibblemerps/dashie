@@ -107,7 +107,7 @@ yourself out, stop Dashie, set `"passwordHash": null` in that file and start it 
 
 The grid defaults to 16×9. Every module has a size in cells: its default, or whatever you set in the Layout tab.
 Drag a pinned module's bottom-right corner, or type a W×H for any module. Any size from 1×1 up to the grid
-works (a module can declare a smaller `maxSize`). Modules adapt their content to whatever size they're given.
+works. Modules adapt their content to whatever size they're given.
 
 1. **Pinned** modules are placed exactly where they're pinned, whatever their importance.
 2. **Dynamic** modules with importance > 0 are sorted by importance, highest first, with ties broken by module
@@ -148,8 +148,7 @@ export default defineModule<{ city: string; importance: number }>({
   id: 'example',
   name: 'Example',
   description: 'Shown on the settings page.',
-  size: { w: 3, h: 2 },        // default size
-  maxSize: { w: 6, h: 4 },     // optional, defaults to the grid
+  size: { w: 3, h: 2 },        // default size; users can resize it
   settings: [
     { id: 'city', name: 'City', type: 'string', default: '', hint: 'Subtext on the settings page' },
     importanceSetting('importance', 'Importance', 0.4),

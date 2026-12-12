@@ -17,7 +17,6 @@ import {
   type ConfigStore,
   type DashieConfig,
   effectiveSize,
-  maxSize,
   RENAMED_MODULES,
   normalizeConfig,
   validateConfig,
@@ -331,7 +330,6 @@ export class Dashboard {
       background: false,
       size: { ...effectiveSize(def, cfg) },
       defaultSize: { ...def.size },
-      maxSize: maxSize(def, this.config.general.grid),
       pinned: cfg.pinned ? { ...cfg.pinned } : null,
       importance: running?.importance ?? null,
     };

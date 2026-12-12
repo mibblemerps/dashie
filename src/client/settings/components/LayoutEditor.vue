@@ -64,7 +64,7 @@ function blockAt(cell: GridPosition): Block | undefined {
 
 function sizeAllowed(mod: DisplayModuleInfo, size: ModuleSize): boolean {
   return (
-    size.w >= 1 && size.h >= 1 && size.w <= mod.maxSize.w && size.h <= mod.maxSize.h
+    size.w >= 1 && size.h >= 1 && size.w <= grid.value.cols && size.h <= grid.value.rows
   );
 }
 
@@ -83,8 +83,8 @@ function canPlace(mod: DisplayModuleInfo, pos: GridPosition, size: ModuleSize = 
 function resizeTo(mod: DisplayModuleInfo, origin: GridPosition, cell: GridPosition): ModuleSize {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   return {
-    w: clamp(cell.x - origin.x + 1, 1, mod.maxSize.w),
-    h: clamp(cell.y - origin.y + 1, 1, mod.maxSize.h),
+    w: clamp(cell.x - origin.x + 1, 1, grid.value.cols),
+    h: clamp(cell.y - origin.y + 1, 1, grid.value.rows),
   };
 }
 
@@ -221,7 +221,7 @@ function resize(mod: DisplayModuleInfo, size: ModuleSize) {
 /** Why a size typed into the list can't be applied, if it can't. */
 function sizeProblem(mod: DisplayModuleInfo, size: ModuleSize): string | null {
   if (!sizeAllowed(mod, size)) {
-    return `Must be between 1×1 and ${mod.maxSize.w}×${mod.maxSize.h}`;
+    return `Must be between 1×1 and ${grid.value.cols}×${grid.value.rows}`;
   }
   if (mod.pinned && !canPlace(mod, mod.pinned, size)) return 'Would overlap another module or leave the grid';
   return null;
@@ -329,7 +329,7 @@ function nameOf(id: string) {
             </span>
             <SizeInput
               :size="m.size"
-              :max="m.maxSize"
+              :max="{ w: grid.cols, h: grid.rows }"
               :is-default="isDefaultSize(m)"
               :problem="(size) => sizeProblem(m, size)"
               @change="(size) => resize(m, size)"
@@ -354,7 +354,7 @@ function nameOf(id: string) {
             </span>
             <SizeInput
               :size="m.size"
-              :max="m.maxSize"
+              :max="{ w: grid.cols, h: grid.rows }"
               :is-default="isDefaultSize(m)"
               :problem="(size) => sizeProblem(m, size)"
               @change="(size) => resize(m, size)"
