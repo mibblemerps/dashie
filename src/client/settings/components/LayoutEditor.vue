@@ -18,7 +18,8 @@ const selected = ref<string | null>(null);
 const hover = ref<GridPosition | null>(null);
 const overHandle = ref(false);
 const drag = ref<{ id: string; offset: GridPosition; start: GridPosition; moved: boolean } | null>(null);
-const resizing = ref<{ id: string; moved: boolean } | null>(null);
+/** `origin` is the block's top-left while resizing (its pin, or where the dynamic layout put it). */
+const resizing = ref<{ id: string; origin: GridPosition; moved: boolean } | null>(null);
 
 const grid = computed(() => props.state.general.grid);
 const modules = computed(() => new Map(props.state.modules.map((m) => [m.id, m])));
@@ -40,6 +41,23 @@ function pinnedAt(cell: GridPosition): ModuleInfo | undefined {
   );
 }
 
+/** A block on the grid (pinned or dynamic) covering `cell`. */
+interface Block {
+  mod: ModuleInfo;
+  pos: GridPosition;
+  size: ModuleSize;
+}
+
+function blockAt(cell: GridPosition): Block | undefined {
+  const mod = pinnedAt(cell);
+  if (mod) return { mod, pos: mod.pinned!, size: mod.size };
+  const p = dynamicPlacements.value.find(
+    (d) => cell.x >= d.x && cell.x < d.x + d.w && cell.y >= d.y && cell.y < d.y + d.h,
+  );
+  const dyn = p && modules.value.get(p.moduleId);
+  return dyn ? { mod: dyn, pos: { x: p.x, y: p.y }, size: { w: p.w, h: p.h } } : undefined;
+}
+
 function sizeAllowed(mod: ModuleInfo, size: ModuleSize): boolean {
   return (
     size.w >= mod.minSize.w && size.h >= mod.minSize.h && size.w <= mod.maxSize.w && size.h <= mod.maxSize.h
@@ -57,21 +75,31 @@ function canPlace(mod: ModuleInfo, pos: GridPosition, size: ModuleSize = mod.siz
   });
 }
 
-/** Size a pinned module would get if its bottom-right corner were dragged to `cell`, clamped to its limits. */
-function resizeTo(mod: ModuleInfo, cell: GridPosition): ModuleSize {
+/** Size a module would get if its bottom-right corner (top-left at `origin`) were dragged to `cell`, clamped to its limits. */
+function resizeTo(mod: ModuleInfo, origin: GridPosition, cell: GridPosition): ModuleSize {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   return {
-    w: clamp(cell.x - mod.pinned!.x + 1, mod.minSize.w, mod.maxSize.w),
-    h: clamp(cell.y - mod.pinned!.y + 1, mod.minSize.h, mod.maxSize.h),
+    w: clamp(cell.x - origin.x + 1, mod.minSize.w, mod.maxSize.w),
+    h: clamp(cell.y - origin.y + 1, mod.minSize.h, mod.maxSize.h),
   };
+}
+
+/**
+ * Whether a resize can be applied. Pinned modules must stay in the grid and clear of other pins;
+ * dynamic ones only need to respect their limits, since the layout repacks them anyway.
+ */
+function canResize(mod: ModuleInfo, size: ModuleSize): boolean {
+  if (!sizeAllowed(mod, size)) return false;
+  return !mod.pinned || canPlace(mod, mod.pinned, size);
 }
 
 const ghost = computed(() => {
   if (!hover.value) return null;
   if (resizing.value?.moved) {
     const mod = modules.value.get(resizing.value.id)!;
-    const size = resizeTo(mod, hover.value);
-    return { mod, pos: mod.pinned!, size, valid: canPlace(mod, mod.pinned!, size) };
+    const pos = resizing.value.origin;
+    const size = resizeTo(mod, pos, hover.value);
+    return { mod, pos, size, valid: canResize(mod, size) };
   }
   if (resizing.value) return null;
   const id = drag.value?.moved ? drag.value.id : drag.value ? null : selected.value;
@@ -94,15 +122,15 @@ function locate(event: PointerEvent): { cell: GridPosition; fx: number; fy: numb
   return { cell: { x, y }, fx: gx - x, fy: gy - y };
 }
 
-/** The pinned module whose resize handle (bottom-right corner) is under the pointer. */
-function handleAt(hit: ReturnType<typeof locate>): ModuleInfo | undefined {
+/** The block (pinned or dynamic) whose resize handle (bottom-right corner) is under the pointer. */
+function handleAt(hit: ReturnType<typeof locate>): Block | undefined {
   if (!hit) return undefined;
-  const mod = pinnedAt(hit.cell);
-  if (!mod) return undefined;
+  const block = blockAt(hit.cell);
+  if (!block) return undefined;
   const isCornerCell =
-    hit.cell.x === mod.pinned!.x + mod.size.w - 1 && hit.cell.y === mod.pinned!.y + mod.size.h - 1;
+    hit.cell.x === block.pos.x + block.size.w - 1 && hit.cell.y === block.pos.y + block.size.h - 1;
   const inCorner = hit.fx >= 1 - HANDLE_FRACTION && hit.fy >= 1 - HANDLE_FRACTION;
-  return isCornerCell && inCorner ? mod : undefined;
+  return isCornerCell && inCorner ? block : undefined;
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -111,7 +139,7 @@ function onPointerDown(event: PointerEvent) {
   hover.value = hit.cell;
   const handle = handleAt(hit);
   if (handle && !selected.value) {
-    resizing.value = { id: handle.id, moved: false };
+    resizing.value = { id: handle.mod.id, origin: handle.pos, moved: false };
     gridEl.value?.setPointerCapture(event.pointerId);
     return;
   }
@@ -135,7 +163,7 @@ function onPointerMove(event: PointerEvent) {
   overHandle.value = !drag.value && !selected.value && (!!resizing.value || !!handleAt(hit));
   if (resizing.value && cell) {
     const mod = modules.value.get(resizing.value.id)!;
-    const size = resizeTo(mod, cell);
+    const size = resizeTo(mod, resizing.value.origin, cell);
     if (size.w !== mod.size.w || size.h !== mod.size.h) resizing.value.moved = true;
   }
   if (drag.value && cell && (cell.x !== drag.value.start.x || cell.y !== drag.value.start.y)) {
@@ -153,7 +181,7 @@ function onPointerUp(event: PointerEvent) {
   if (currentResize) {
     if (currentResize.moved && cell) {
       const mod = modules.value.get(currentResize.id)!;
-      resize(mod, resizeTo(mod, cell));
+      resize(mod, resizeTo(mod, currentResize.origin, cell));
     }
     return;
   }
@@ -181,8 +209,7 @@ function place(mod: ModuleInfo, pos: GridPosition) {
 }
 
 function resize(mod: ModuleInfo, size: ModuleSize) {
-  if (!sizeAllowed(mod, size)) return;
-  if (mod.pinned && !canPlace(mod, mod.pinned, size)) return;
+  if (!canResize(mod, size)) return;
   if (size.w === mod.size.w && size.h === mod.size.h) return;
   emit('resize', mod.id, size);
 }
@@ -225,8 +252,8 @@ function nameOf(id: string) {
           <button class="link" @click="selected = null">Cancel</button>
         </template>
         <template v-else>
-          Drag pinned modules to move them, or drag their bottom-right corner to resize. Dashed outlines
-          show where dynamic modules are right now, which changes with their importance.
+          Drag pinned modules to move them, or drag any module's bottom-right corner to resize it. Dashed
+          outlines show where dynamic modules are right now, which changes with their importance.
         </template>
       </p>
 
@@ -252,10 +279,11 @@ function nameOf(id: string) {
         <div
           v-for="p in dynamicPlacements"
           :key="`dyn-${p.moduleId}`"
-          class="layout-block dynamic"
+          :class="['layout-block', 'dynamic', { dragging: resizing?.moved && resizing.id === p.moduleId }]"
           :style="blockStyle(p, p)"
         >
           <span>{{ nameOf(p.moduleId) }}</span>
+          <i class="resize-handle" aria-hidden="true"></i>
         </div>
         <div
           v-for="m in pinned"

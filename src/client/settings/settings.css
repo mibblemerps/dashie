@@ -303,7 +303,9 @@ button:focus-visible {
 /* ---- Resizing ---- */
 
 .layout-grid.over-handle { cursor: nwse-resize; }
-.layout-block.pinned { position: relative; }
+.layout-block.pinned,
+.layout-block.dynamic { position: relative; }
+.layout-block.dynamic.dragging { opacity: 0.35; }
 .resize-handle {
   position: absolute;
   right: 3px;
