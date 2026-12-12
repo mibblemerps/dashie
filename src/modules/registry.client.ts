@@ -3,6 +3,7 @@ import type { ClientModule } from '../client/dashboard/module-api.js';
 import alerts from './alerts/client.js';
 import bom from './bom/client.js';
 import clock from './clock/client.js';
+import immich from './immich/client.js';
 import lightning from './lightning/client.js';
 import outages from './outages/client.js';
 import pager from './pager/client.js';
@@ -12,4 +13,4 @@ import rooms from './rooms/client.js';
 import water from './water/client.js';
 import weather from './weather/client.js';
 
-export const clientModules: ClientModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms, water, lightning];
+export const clientModules: ClientModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms, water, lightning, immich];

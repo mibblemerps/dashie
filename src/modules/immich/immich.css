@@ -1,0 +1,82 @@
+.module--immich .immich-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.module--immich .immich-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface-alt);
+}
+
+.module--immich .immich-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.module--immich .immich-slide--active {
+  opacity: 1;
+}
+
+.module--immich .immich-photo,
+.module--immich .immich-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.module--immich .immich-stage--contain .immich-photo {
+  object-fit: contain;
+}
+
+/* Fills the bars around a photo whose shape doesn't match the cell. */
+.module--immich .immich-backdrop {
+  filter: blur(24px) brightness(0.55) saturate(1.2);
+  transform: scale(1.15);
+}
+
+.module--immich .immich-stage--cover .immich-backdrop,
+.module--immich .immich-backdrop:not([src]) {
+  display: none;
+}
+
+.module--immich .immich-caption {
+  position: absolute;
+  left: 0.4em;
+  bottom: 0.4em;
+  max-width: calc(100% - 0.8em);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5em;
+  padding: 0.1em 0.5em;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface);
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.module--immich .immich-ago {
+  font-weight: 600;
+}
+
+.module--immich .immich-date {
+  font-size: 0.8em;
+}
+
+.module--immich .immich-warning {
+  position: absolute;
+  right: 0.4em;
+  top: 0.4em;
+  padding: 0 0.35em;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface);
+}
