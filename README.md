@@ -213,9 +213,10 @@ export default defineBackgroundModule<{ region: string }>({
 });
 ```
 
-It has no size, never appears in the layout, and its `ctx` has no `publish` or `setImportance`. Everything else
-(settings, intervals, alerts, Home Assistant, cleanup) works the same. It's enabled and configured on the
-Modules tab, which also shows its error if `start` throws.
+It has no size, never appears in the layout, and its `ctx` has no `publish` or `setImportance`. Instead it has
+`ctx.setError(message | null)`, which shows a problem (say, a failing fetch) on its card on the Modules tab.
+Everything else (settings, intervals, alerts, Home Assistant, cleanup) works the same. If `start` throws, that
+error is shown on the card too.
 
 **`client.ts`** runs in the dashboard:
 
@@ -272,3 +273,4 @@ only those classes and variables. To add a theme, drop in a new `.css` file and 
 | **Clock**   | 4×2  | Ticks in the browser. 12/24h, seconds, date, timezone. Hides the date when one row tall.                               |
 | **Weather** | 4×3  | Open-Meteo, no API key. Set latitude and longitude in Settings. Drops the forecast, then details, when smaller. Shows wind gusts, UV (in daylight) and rain rate (while raining). Optionally takes temperature, humidity, wind, gusts, feels-like, rain rate and UV from your own weather station's Home Assistant sensors (📡 in the header). Each field falls back to Open-Meteo if its sensor is unset or unavailable. Units are converted from the sensor's `unit_of_measurement`. |
 | **Alerts**  | 4×5  | Lists active alerts. Hidden when empty unless pinned (configurable).                                                   |
+| **BOM weather warnings** | Background | Raises a persistent alert for each Bureau of Meteorology warning covering your location (town, postcode, or latitude/longitude) until it's cancelled, final or expired. Uses BOM's unofficial JSON API behind weather.bom.gov.au, so it may break without notice. Needs the Alerts module to be seen. |

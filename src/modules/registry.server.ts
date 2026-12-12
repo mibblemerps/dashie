@@ -3,7 +3,8 @@
 // see README for the trade-off versus scanning a directory at runtime.)
 import type { ServerModule } from '../server/module-api.js';
 import alerts from './alerts/server.js';
+import bomAlerts from './bom-alerts/server.js';
 import clock from './clock/server.js';
 import weather from './weather/server.js';
 
-export const serverModules: ServerModule<any>[] = [clock, weather, alerts];
+export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bomAlerts];

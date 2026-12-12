@@ -10,8 +10,7 @@ export { HomeAssistantError, numericState } from './homeassistant.js';
  * (intervals, alert subscriptions, the abort signal) is cleaned up automatically
  * when the module stops, e.g. when it's disabled or its settings change.
  */
-export interface ModuleContext<S extends Record<keyof S, SettingValue> = SettingValues>
-  extends BackgroundModuleContext<S> {
+export interface ModuleContext<S extends Record<keyof S, SettingValue> = SettingValues> extends BaseContext<S> {
   /** Sends data to the module's front-end. The latest value is cached for new dashboards. */
   publish(data: unknown): void;
 
@@ -22,11 +21,17 @@ export interface ModuleContext<S extends Record<keyof S, SettingValue> = Setting
   setImportance(importance: number): void;
 }
 
-/**
- * What a background module gets when it starts: everything in ModuleContext
- * except the parts that only make sense for a module with a cell on the board.
- */
-export interface BackgroundModuleContext<S extends Record<keyof S, SettingValue> = SettingValues> {
+/** What a background module gets when it starts. Cleanup works the same as ModuleContext. */
+export interface BackgroundModuleContext<S extends Record<keyof S, SettingValue> = SettingValues>
+  extends BaseContext<S> {
+  /**
+   * Shows a problem on the module's card in Settings, since there's no cell to show it in.
+   * Pass `null` to clear it. Cleared automatically when the module restarts.
+   */
+  setError(message: string | null): void;
+}
+
+interface BaseContext<S extends Record<keyof S, SettingValue>> {
   readonly id: string;
   /** Resolved settings (stored values merged over defaults). */
   readonly settings: S;

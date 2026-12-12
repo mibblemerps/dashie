@@ -21,7 +21,7 @@ import {
 } from './config.js';
 import { HomeAssistant, HomeAssistantError, normalizeHaUrl } from './homeassistant.js';
 import { computeLayout, layoutsEqual } from './layout.js';
-import type { BackgroundModuleContext, DisplayModule, ModuleContext, ServerModule } from './module-api.js';
+import type { DisplayModule, ModuleContext, ServerModule } from './module-api.js';
 import { redactSecrets, resolveSettings, ValidationError, validateSettingsUpdate } from './settings-schema.js';
 
 interface RunningModule {
@@ -303,7 +303,7 @@ export class Dashboard {
     const settings = resolveSettings(def.settings, this.config.modules[id]!.settings);
     const ha = this.homeAssistant;
 
-    const base: BackgroundModuleContext<SettingValues> = {
+    const base = {
       id,
       settings,
       signal: running.abort.signal,
@@ -334,12 +334,17 @@ export class Dashboard {
         getState: (entityId) => ha.getState(entityId, running.abort.signal),
       },
       log,
-    };
+    } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance'>;
 
     try {
       let cleanup;
       if (def.background) {
-        cleanup = await def.start(base);
+        cleanup = await def.start({
+          ...base,
+          setError: (message) => {
+            if (alive()) this.setError(id, message);
+          },
+        });
       } else {
         const ctx: ModuleContext<SettingValues> = {
           ...base,
