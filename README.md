@@ -193,6 +193,13 @@ enabled. Return a message to reject the save (the user sees it straight away), o
 or taking more than 15s, means "couldn't check": it's logged and the save goes ahead, so being offline never
 blocks saving.
 
+A module can serve files to its front-end, such as images, with `ctx.assets.put(name, data, contentType)`,
+which returns the URL to use (`/modules/<id>/assets/<name>?v=<hash>`). The URL changes with the content, so
+browsers cache it hard. `ctx.assets.delete(name)` removes one, and they're all removed when the module stops.
+
+If a module's ID changes, add the old and new IDs to `RENAMED_MODULES` in `src/server/config.ts`, so its saved
+settings and cache directory move with it.
+
 `ctx.cacheDir` is a directory (`data/cache/<id>/`) where a module can keep files across restarts, e.g. the result
 of an expensive download. It may not exist yet, so create it before writing.
 
@@ -282,4 +289,4 @@ only those classes and variables. To add a theme, drop in a new `.css` file and 
 | **Clock**   | 4×2  | Ticks in the browser. 12/24h, seconds, date, timezone. Hides the date when one row tall.                               |
 | **Weather** | 4×3  | Open-Meteo, no API key. Set latitude and longitude in Settings. Drops the forecast, then details, when smaller. Shows wind gusts, UV (in daylight) and rain rate (while raining). Optionally takes temperature, humidity, wind, gusts, feels-like, rain rate and UV from your own weather station's Home Assistant sensors (📡 in the header). Each field falls back to Open-Meteo if its sensor is unset or unavailable. Units are converted from the sensor's `unit_of_measurement`. |
 | **Alerts**  | 4×5  | Lists active alerts. Hidden when empty unless pinned (configurable).                                                   |
-| **BOM weather warnings** | Background | Raises a persistent alert for each Bureau of Meteorology warning covering your location (a BOM forecast town, or latitude/longitude) until it's cancelled, final or expired. Reads BOM's official anonymous FTP feed (CAP XML). On first run it downloads BOM's warning-area boundaries (~90 MB, about a minute and a half) to find which districts, catchments and so on contain your location. The files are kept in `data/cache/bom-alerts/` and re-downloaded after 30 days, so changing location later takes a few seconds. Flood warnings apply to a whole river catchment, so they can cover a wide area. Needs the Alerts module to be seen. |
+| **BOM**     | 4×4  | Bureau of Meteorology radar loop from the nearest public radar (or a chosen one) at 64–512 km, with your location marked. Uses the rain/storm importance when the latest frame shows rain within a set distance, or a thunderstorm, cyclone or severe weather warning is in force, and the clear-weather importance otherwise. Also raises a persistent alert for each BOM warning covering your location (a BOM forecast town, or latitude/longitude) until it's cancelled, final or expired. Everything comes from BOM's official anonymous FTP feed. On first run it downloads BOM's warning-area boundaries (~90 MB, about a minute and a half) to find which districts, catchments and so on contain your location. They're kept in `data/cache/bom/` and re-downloaded after 30 days, so changing location later takes a few seconds. Flood warnings apply to a whole river catchment, so they can cover a wide area. Warnings show in the Alerts module. |

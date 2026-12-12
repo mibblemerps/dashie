@@ -19,6 +19,16 @@ export interface ModuleContext<S extends Record<keyof S, SettingValue> = Setting
    * importance has meaningfully changed: every change triggers a re-layout.
    */
   setImportance(importance: number): void;
+
+  /**
+   * Files the front-end loads by URL, such as images. `put` returns the URL to use, which
+   * changes whenever the content does, so browsers can cache it. Names may contain letters,
+   * digits, `.`, `_` and `-`. Everything is removed when the module stops.
+   */
+  assets: {
+    put(name: string, data: Buffer, contentType: string): string;
+    delete(name: string): void;
+  };
 }
 
 /** What a background module gets when it starts. Cleanup works the same as ModuleContext. */

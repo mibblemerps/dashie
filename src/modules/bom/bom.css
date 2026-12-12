@@ -1,0 +1,65 @@
+.module--bom .bom-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+}
+
+/* Sized container, so the radar can be the largest square that fits. */
+.module--bom .bom-frame-area {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.module--bom .bom-radar {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  border-radius: var(--dashie-radius-sm);
+  overflow: hidden;
+}
+
+.module--bom .bom-layer,
+.module--bom .bom-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.module--bom .bom-frame {
+  visibility: hidden;
+}
+
+.module--bom .bom-frame--shown {
+  visibility: visible;
+}
+
+.module--bom .bom-marker {
+  position: absolute;
+  width: 0.7em;
+  height: 0.7em;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--dashie-accent);
+  box-shadow: 0 0 0 2px var(--dashie-bg);
+}
+
+.module--bom .bom-time {
+  position: absolute;
+  right: 0.4em;
+  top: 1.6em;
+  padding: 0 0.35em;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface);
+}
+
+.module--bom .bom-error {
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

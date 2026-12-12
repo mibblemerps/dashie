@@ -50,6 +50,16 @@ describe('validateConfig', () => {
   });
 });
 
+describe('renamed modules', () => {
+  it('moves the saved config to the new ID', () => {
+    const cfg = defaultConfig();
+    cfg.modules['bom-alerts'] = { enabled: true, pinned: null, settings: { location: 'Brisbane' } };
+    const normalized = normalizeConfig(cfg, [mod('bom', 4, 4)]);
+    expect(normalized.modules.bom).toEqual({ enabled: true, pinned: null, settings: { location: 'Brisbane' } });
+    expect(normalized.modules['bom-alerts']).toBeUndefined();
+  });
+});
+
 describe('module sizes', () => {
   const sized = [{ ...mod('a', 4, 2), minSize: { w: 2, h: 1 }, maxSize: { w: 6, h: 4 } }, mod('b', 2, 2)];
   const withSize = (size: { w: number; h: number }, pinned: { x: number; y: number } | null = null) => {

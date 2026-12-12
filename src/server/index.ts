@@ -67,6 +67,18 @@ async function main(): Promise<void> {
     res.sendFile(join(themesDir, `${theme}.css`));
   });
 
+  // Files modules publish for their front-ends (ctx.assets). URLs carry a content hash, so cache hard.
+  app.get('/modules/:id/assets/:name', (req, res) => {
+    const asset = dashboard.asset(req.params.id, req.params.name);
+    if (!asset) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', asset.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.send(asset.data);
+  });
+
   // Express's non-strict routing also matches "/settings/" here, so check the exact path.
   app.get('/settings', (req, res, next) => {
     if (req.path === '/settings') res.redirect(301, '/settings/');

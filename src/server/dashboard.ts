@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { rename, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type {
   GeneralUpdate,
@@ -16,6 +18,7 @@ import {
   type DashieConfig,
   effectiveSize,
   maxSize,
+  RENAMED_MODULES,
   minSize,
   normalizeConfig,
   validateConfig,
@@ -24,6 +27,11 @@ import { HomeAssistant, HomeAssistantError, normalizeHaUrl } from './homeassista
 import { computeLayout, layoutsEqual } from './layout.js';
 import type { DisplayModule, ModuleContext, ServerModule } from './module-api.js';
 import { redactSecrets, resolveSettings, ValidationError, validateSettingsUpdate } from './settings-schema.js';
+
+export interface ModuleAsset {
+  data: Buffer;
+  contentType: string;
+}
 
 interface RunningModule {
   def: ServerModule<any>;
@@ -52,6 +60,8 @@ export class Dashboard {
   private readonly modules: Map<string, ServerModule<any>>;
   private readonly running = new Map<string, RunningModule>();
   private readonly data = new Map<string, unknown>();
+  /** Files served to dashboards, by module then name. */
+  private readonly assets = new Map<string, Map<string, ModuleAsset>>();
   private readonly errors = new Map<string, string>();
   private readonly listeners = new Set<(msg: ServerMessage) => void>();
   private readonly store: ConfigStore;
@@ -78,6 +88,7 @@ export class Dashboard {
 
   async start(): Promise<void> {
     this.alerts.start();
+    await this.migrateCacheDirs();
     await this.store.save(this.config);
     for (const [id, cfg] of Object.entries(this.config.modules)) {
       if (cfg.enabled && this.modules.has(id)) await this.startModule(id);
@@ -88,6 +99,25 @@ export class Dashboard {
   async stop(): Promise<void> {
     for (const id of [...this.running.keys()]) this.stopModule(id);
     this.alerts.stop();
+  }
+
+  /** Moves a renamed module's cache with it, so it doesn't have to rebuild it. */
+  private async migrateCacheDirs(): Promise<void> {
+    for (const [from, to] of Object.entries(RENAMED_MODULES)) {
+      const source = join(this.cacheDir, from);
+      const target = join(this.cacheDir, to);
+      if (!(await stat(source).catch(() => null)) || (await stat(target).catch(() => null))) continue;
+      try {
+        await rename(source, target);
+      } catch (err) {
+        console.warn(`[dashboard] couldn't move cache ${source} to ${target}:`, err);
+      }
+    }
+  }
+
+  /** A file a module has published with `ctx.assets.put`. */
+  asset(moduleId: string, name: string): ModuleAsset | undefined {
+    return this.assets.get(moduleId)?.get(name);
   }
 
   // ---- WebSocket side ----
@@ -370,7 +400,7 @@ export class Dashboard {
         getState: (entityId) => ha.getState(entityId, running.abort.signal),
       },
       log,
-    } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance'>;
+    } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance' | 'assets'>;
 
     try {
       let cleanup;
@@ -396,6 +426,20 @@ export class Dashboard {
             running.importance = value;
             this.relayout();
           },
+          assets: {
+            put: (name, data, contentType) => {
+              if (!/^[\w.-]+$/.test(name)) throw new Error(`Invalid asset name "${name}"`);
+              if (alive()) {
+                if (!this.assets.has(id)) this.assets.set(id, new Map());
+                this.assets.get(id)!.set(name, { data, contentType });
+              }
+              const version = createHash('sha1').update(data).digest('hex').slice(0, 12);
+              return `/modules/${id}/assets/${name}?v=${version}`;
+            },
+            delete: (name) => {
+              this.assets.get(id)?.delete(name);
+            },
+          },
         };
         cleanup = await def.start(ctx);
       }
@@ -419,6 +463,7 @@ export class Dashboard {
       }
     }
     this.data.delete(id);
+    this.assets.delete(id);
     this.setError(id, null);
   }
 

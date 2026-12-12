@@ -45,6 +45,11 @@ export function effectiveSize(mod: DisplayModule<any>, cfg: ModuleConfig | undef
   return cfg?.size ?? mod.size;
 }
 
+/** Modules whose ID changed: their saved config (and cache directory) moves to the new ID. */
+export const RENAMED_MODULES: Record<string, string> = {
+  'bom-alerts': 'bom',
+};
+
 /** Defaults used the first time Dashie runs, or for modules added later. */
 const FIRST_RUN_MODULES: Record<string, Partial<ModuleConfig>> = {
   clock: { enabled: true, pinned: { x: 0, y: 0 } },
@@ -68,6 +73,10 @@ export function defaultConfig(): DashieConfig {
 /** Fills in missing module entries so every registered module has a config, and drops stale layout for background modules. */
 export function normalizeConfig(config: DashieConfig, modules: ServerModule<any>[]): DashieConfig {
   const result = structuredClone(config);
+  for (const [from, to] of Object.entries(RENAMED_MODULES)) {
+    if (result.modules[from] && !result.modules[to]) result.modules[to] = result.modules[from];
+    delete result.modules[from];
+  }
   for (const mod of modules) {
     const existing = result.modules[mod.id];
     if (existing) {

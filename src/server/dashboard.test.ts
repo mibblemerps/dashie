@@ -1,7 +1,10 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultConfig } from './config.js';
 import { Dashboard } from './dashboard.js';
-import { defineBackgroundModule } from './module-api.js';
+import { defineBackgroundModule, defineModule } from './module-api.js';
 
 function setup(validateSettings: (s: { name: string }) => string | null | Promise<string | null>) {
   const calls: string[] = [];
@@ -62,5 +65,66 @@ describe('settings validation', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     await save;
     expect((await t.settings()).settings.name).toBe('x');
+  });
+});
+
+describe('module assets', () => {
+  it('serves what a module puts, under a URL that changes with the content', async () => {
+    let put!: (name: string, data: string) => string;
+    let remove!: (name: string) => void;
+    const mod = defineModule({
+      id: 'pics',
+      name: 'Pics',
+      description: '',
+      size: { w: 1, h: 1 },
+      settings: [],
+      start(ctx) {
+        put = (name, data) => ctx.assets.put(name, Buffer.from(data), 'image/png');
+        remove = (name) => ctx.assets.delete(name);
+      },
+    });
+    const config = defaultConfig();
+    config.modules.pics = { enabled: true, pinned: null, settings: {} };
+    const dashboard = new Dashboard({
+      modules: [mod],
+      store: { save: async () => {} } as never,
+      config,
+      listThemes: async () => ['default'],
+      cacheDir: '/nonexistent',
+    });
+    await dashboard.start();
+
+    const a = put('a.png', 'one');
+    expect(a).toMatch(/^\/modules\/pics\/assets\/a\.png\?v=[0-9a-f]{12}$/);
+    expect(put('a.png', 'two')).not.toBe(a);
+    expect(dashboard.asset('pics', 'a.png')).toEqual({ data: Buffer.from('two'), contentType: 'image/png' });
+    expect(() => put('../x', 'nope')).toThrow(/Invalid asset name/);
+    remove('a.png');
+    expect(dashboard.asset('pics', 'a.png')).toBeUndefined();
+
+    put('b.png', 'three');
+    await dashboard.updateModule('pics', { enabled: false });
+    expect(dashboard.asset('pics', 'b.png')).toBeUndefined();
+  });
+});
+
+describe('renamed modules', () => {
+  it("moves the old module's cache directory", async () => {
+    const cacheDir = await mkdtemp(join(tmpdir(), 'dashie-cache-'));
+    try {
+      await mkdir(join(cacheDir, 'bom-alerts'));
+      await writeFile(join(cacheDir, 'bom-alerts', 'areas.json'), '{}');
+      const dashboard = new Dashboard({
+        modules: [],
+        store: { save: async () => {} } as never,
+        config: defaultConfig(),
+        listThemes: async () => ['default'],
+        cacheDir,
+      });
+      await dashboard.start();
+      expect(await readFile(join(cacheDir, 'bom', 'areas.json'), 'utf8')).toBe('{}');
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
   });
 });
