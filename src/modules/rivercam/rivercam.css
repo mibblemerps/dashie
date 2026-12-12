@@ -1,0 +1,184 @@
+.module--rivercam .rivercam-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- Camera ---- */
+
+.module--rivercam .rivercam-cam {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 4em;
+  border-radius: var(--dashie-radius-sm);
+  overflow: hidden;
+  background: var(--dashie-surface-alt);
+}
+
+.module--rivercam .rivercam-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.module--rivercam .rivercam-frame-age {
+  position: absolute;
+  left: 0.6em;
+  bottom: 0.6em;
+  padding: 0.15em 0.55em;
+  border-radius: var(--dashie-radius-sm);
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* ---- Stats ---- */
+
+.module--rivercam .rivercam-stats {
+  flex-shrink: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--dashie-gap);
+}
+
+.module--rivercam .rivercam-stat-value {
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.module--rivercam .rivercam-stat-unit {
+  margin-left: 0.15em;
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+.module--rivercam .rivercam-stat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module--rivercam .rivercam-badge {
+  display: inline-block;
+  margin: 0.2em 0 0.25em;
+  padding: 0.1em 0.5em;
+  border-radius: 4px;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #3fb950;
+  background: rgb(63 185 80 / 0.18);
+}
+
+.module--rivercam .rivercam-badge--flood {
+  color: var(--dashie-danger);
+  background: color-mix(in srgb, var(--dashie-danger) 20%, transparent);
+}
+
+/* ---- Chart ---- */
+
+.module--rivercam .rivercam-chart {
+  flex: 0 0 30%;
+  min-height: 4.5em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.module--rivercam .rivercam-chart-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  white-space: nowrap;
+}
+
+.module--rivercam .rivercam-plot {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  column-gap: 0.5em;
+}
+
+.module--rivercam .rivercam-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.module--rivercam .rivercam-plot-area {
+  position: relative;
+  min-height: 0;
+}
+
+.module--rivercam .rivercam-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.module--rivercam .rivercam-grid {
+  stroke: var(--dashie-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.module--rivercam .rivercam-area {
+  fill: #5fb8b0;
+  fill-opacity: 0.16;
+}
+
+.module--rivercam .rivercam-line {
+  fill: none;
+  stroke: #5fb8b0;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.module--rivercam .rivercam-flood-line {
+  stroke: var(--dashie-danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.module--rivercam .rivercam-x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.2em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.module--rivercam .rivercam-stale {
+  margin-left: auto;
+}
+
+/* Small cells: drop the chart, then the captions. */
+@container (max-height: 22em) {
+  .module--rivercam .rivercam-chart {
+    display: none;
+  }
+}
+
+@container (max-height: 12em) {
+  .module--rivercam .rivercam-stat-label {
+    display: none;
+  }
+}
+
+.module--rivercam [hidden] {
+  display: none;
+}
