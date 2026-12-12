@@ -1,0 +1,99 @@
+.module--outages .outages-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+  overflow: hidden;
+}
+
+.module--outages .outages-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dashie-gap);
+}
+
+.module--outages .outages-stat-value {
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.module--outages .outages-stat-unit {
+  margin-left: 0.15em;
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+.module--outages .outages-stat-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module--outages .outages-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.module--outages .outages-dot {
+  flex-shrink: 0;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--dashie-ok, #3fb950);
+}
+
+.module--outages .outages-dot--near {
+  background: var(--dashie-danger);
+}
+
+.module--outages .outages-list {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.module--outages .outages-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75em;
+}
+
+.module--outages .outages-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module--outages .outages-suburb {
+  font-weight: 600;
+}
+
+.module--outages .outages-right {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.75em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.module--outages .outages-stale {
+  margin-left: auto;
+}
+
+/* Small cells: just the numbers and the list. */
+@container (max-height: 12em) {
+  .module--outages .outages-caption,
+  .module--outages .outages-customers {
+    display: none;
+  }
+}
+
+@container (max-height: 8em) {
+  .module--outages .outages-status,
+  .module--outages .outages-list {
+    display: none;
+  }
+}

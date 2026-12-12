@@ -5,7 +5,8 @@ import type { ServerModule } from '../server/module-api.js';
 import alerts from './alerts/server.js';
 import bom from './bom/server.js';
 import clock from './clock/server.js';
+import outages from './outages/server.js';
 import pager from './pager/server.js';
 import weather from './weather/server.js';
 
-export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bom, pager];
+export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bom, pager, outages];
