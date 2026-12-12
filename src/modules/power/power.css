@@ -1,0 +1,141 @@
+.module--power .power-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+  overflow: hidden;
+}
+
+.module--power .power-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dashie-gap);
+}
+
+.module--power .power-stat-value {
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.module--power .power-stat-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module--power .power-stale {
+  margin-left: auto;
+}
+
+/* ---- Sankey ---- */
+
+.module--power .power-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font-size: 0.8em;
+}
+
+.module--power .power-chart svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.module--power .power-link {
+  opacity: 0.45;
+}
+
+.module--power .power-link:hover {
+  opacity: 0.75;
+}
+
+.module--power .power-label {
+  fill: var(--dashie-text);
+  font-size: 1em;
+  paint-order: stroke;
+  stroke: var(--dashie-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.module--power .power-label--faded {
+  fill: var(--dashie-text-muted);
+  font-style: italic;
+}
+
+.module--power .power-label-value {
+  fill: var(--dashie-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- List ---- */
+
+.module--power .power-list-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.module--power .power-item {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.5em;
+  overflow: hidden;
+}
+
+.module--power .power-item[hidden] {
+  display: none;
+}
+
+.module--power .power-item--untracked .power-device {
+  color: var(--dashie-text-muted);
+  font-style: italic;
+}
+
+.module--power .power-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+}
+
+.module--power .power-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module--power .power-device {
+  font-weight: 600;
+}
+
+.module--power .power-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.module--power .power-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+}
+
+.module--power .power-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 2px 2px 0;
+  opacity: 0.8;
+}
+
+/* Small cells: keep the numbers and the chart or list. */
+@container (max-height: 12em) {
+  .module--power .power-stat-label,
+  .module--power .power-room {
+    display: none;
+  }
+}
