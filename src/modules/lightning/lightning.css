@@ -1,0 +1,110 @@
+.module--lightning .lightning-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+}
+
+.module--lightning .lightning-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface-alt);
+}
+
+/* overflow: visible draws tiles beyond the view square when the cell isn't square. */
+.module--lightning .lightning-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Turns OSM's light map dark: invert, then rotate the hues back so water stays blue. */
+.module--lightning .lightning-tiles--dark {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
+}
+
+.module--lightning .lightning-ring {
+  fill: none;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.module--lightning .lightning-ring--nearby {
+  stroke: var(--dashie-warn);
+  stroke-dasharray: 6 6;
+  opacity: 0.7;
+}
+
+.module--lightning .lightning-ring--alert {
+  stroke: var(--dashie-danger);
+  opacity: 0.8;
+}
+
+.module--lightning .lightning-home {
+  fill: var(--dashie-accent);
+  stroke: var(--dashie-bg);
+  stroke-width: 4;
+}
+
+.module--lightning .lightning-strike-outline {
+  stroke: rgb(0 0 0 / 0.6);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+.module--lightning .lightning-strike {
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.module--lightning .lightning-pulse {
+  stroke-width: 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lightning-pulse 1.6s ease-out infinite;
+}
+
+@keyframes lightning-pulse {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+.module--lightning .lightning-info,
+.module--lightning .lightning-attribution {
+  position: absolute;
+  padding: 0 0.35em;
+  border-radius: var(--dashie-radius-sm);
+  background: var(--dashie-surface);
+}
+
+.module--lightning .lightning-info {
+  left: 0.4em;
+  top: 0.4em;
+}
+
+.module--lightning .lightning-attribution {
+  right: 0.3em;
+  bottom: 0.3em;
+  font-size: 0.55em;
+  color: var(--dashie-text-muted);
+  opacity: 0.85;
+}
+
+.module--lightning .lightning-loading {
+  position: absolute;
+  inset: 0;
+}
+
+.module--lightning .lightning-offline {
+  margin-left: auto;
+}
