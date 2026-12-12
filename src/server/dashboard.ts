@@ -21,7 +21,7 @@ import {
 } from './config.js';
 import { HomeAssistant, HomeAssistantError, normalizeHaUrl } from './homeassistant.js';
 import { computeLayout, layoutsEqual } from './layout.js';
-import type { ModuleContext, ServerModule } from './module-api.js';
+import type { BackgroundModuleContext, DisplayModule, ModuleContext, ServerModule } from './module-api.js';
 import { redactSecrets, resolveSettings, ValidationError, validateSettingsUpdate } from './settings-schema.js';
 
 interface RunningModule {
@@ -211,10 +211,13 @@ export class Dashboard {
       const before = this.config.modules[id]!;
 
       if (update.enabled !== undefined) cfg.enabled = !!update.enabled;
-      if (update.pinned !== undefined) {
+      if (def.background && (update.pinned || update.size)) {
+        throw new ValidationError(`${def.name} runs in the background and has no size or position`);
+      }
+      if (!def.background && update.pinned !== undefined) {
         cfg.pinned = update.pinned ? { x: Number(update.pinned.x), y: Number(update.pinned.y) } : null;
       }
-      if (update.size !== undefined) {
+      if (!def.background && update.size !== undefined) {
         const size = update.size ? { w: Number(update.size.w), h: Number(update.size.h) } : null;
         // Storing the default size as an override would stop it following future default changes.
         cfg.size = size && (size.w !== def.size.w || size.h !== def.size.h) ? size : null;
@@ -246,20 +249,28 @@ export class Dashboard {
     const cfg = this.config.modules[def.id]!;
     const resolved = resolveSettings(def.settings, cfg.settings);
     const { settings, secretsSet } = redactSecrets(def.settings, resolved);
-    return {
+    const running = this.running.get(def.id);
+    const base = {
       id: def.id,
       name: def.name,
       description: def.description,
+      settingsSchema: def.settings,
+      enabled: cfg.enabled,
+      settings,
+      secretsSet,
+      running: !!running,
+      error: this.errors.get(def.id) ?? null,
+    };
+    if (def.background) return { ...base, background: true };
+    return {
+      ...base,
+      background: false,
       size: { ...effectiveSize(def, cfg) },
       defaultSize: { ...def.size },
       minSize: minSize(def),
       maxSize: maxSize(def, this.config.general.grid),
-      settingsSchema: def.settings,
-      enabled: cfg.enabled,
       pinned: cfg.pinned ? { ...cfg.pinned } : null,
-      settings,
-      secretsSet,
-      importance: this.running.get(def.id)?.importance ?? null,
+      importance: running?.importance ?? null,
     };
   }
 
@@ -282,7 +293,7 @@ export class Dashboard {
       def,
       abort: new AbortController(),
       cleanups: [],
-      importance: clampImportance(def.defaultImportance ?? 0.5),
+      importance: def.background ? 0 : clampImportance(def.defaultImportance ?? 0.5),
     };
     this.running.set(id, running);
     this.setError(id, null);
@@ -292,22 +303,10 @@ export class Dashboard {
     const settings = resolveSettings(def.settings, this.config.modules[id]!.settings);
     const ha = this.homeAssistant;
 
-    const ctx: ModuleContext<SettingValues> = {
+    const base: BackgroundModuleContext<SettingValues> = {
       id,
       settings,
       signal: running.abort.signal,
-      publish: (data) => {
-        if (!alive()) return;
-        this.data.set(id, data);
-        this.broadcast({ type: 'data', moduleId: id, data });
-      },
-      setImportance: (importance) => {
-        if (!alive()) return;
-        const value = clampImportance(importance);
-        if (value === running.importance) return;
-        running.importance = value;
-        this.relayout();
-      },
       interval: (fn, ms, immediate = false) => {
         const run = () => {
           if (!alive()) return;
@@ -338,7 +337,27 @@ export class Dashboard {
     };
 
     try {
-      const cleanup = await def.start(ctx);
+      let cleanup;
+      if (def.background) {
+        cleanup = await def.start(base);
+      } else {
+        const ctx: ModuleContext<SettingValues> = {
+          ...base,
+          publish: (data) => {
+            if (!alive()) return;
+            this.data.set(id, data);
+            this.broadcast({ type: 'data', moduleId: id, data });
+          },
+          setImportance: (importance) => {
+            if (!alive()) return;
+            const value = clampImportance(importance);
+            if (value === running.importance) return;
+            running.importance = value;
+            this.relayout();
+          },
+        };
+        cleanup = await def.start(ctx);
+      }
       if (typeof cleanup === 'function') running.cleanups.push(cleanup);
     } catch (err) {
       log.error('failed to start:', err);
@@ -373,7 +392,7 @@ export class Dashboard {
 
   private computeLayout(): Layout {
     const items = [...this.modules.values()]
-      .filter((def) => this.config.modules[def.id]?.enabled)
+      .filter((def): def is DisplayModule<any> => !def.background && !!this.config.modules[def.id]?.enabled)
       .map((def) => ({
         moduleId: def.id,
         size: effectiveSize(def, this.config.modules[def.id]),

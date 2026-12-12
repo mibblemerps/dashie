@@ -83,6 +83,31 @@ describe('module sizes', () => {
   });
 });
 
+describe('background modules', () => {
+  const bg: ServerModule = { id: 'bg', name: 'BG', description: '', background: true, settings: [], start() {} };
+  const withBg = [...modules, bg];
+
+  it('passes validation without a size or position', () => {
+    const cfg = normalizeConfig(defaultConfig(), withBg);
+    cfg.modules.bg!.enabled = true;
+    expect(() => validateConfig(cfg, withBg)).not.toThrow();
+  });
+
+  it('rejects a pin or size', () => {
+    const cfg = normalizeConfig(defaultConfig(), withBg);
+    cfg.modules.bg!.pinned = { x: 0, y: 0 };
+    expect(() => validateConfig(cfg, withBg)).toThrow(/background/);
+  });
+
+  it('drops stale layout config when normalizing', () => {
+    const cfg = defaultConfig();
+    cfg.modules.bg = { enabled: true, pinned: { x: 1, y: 1 }, size: { w: 2, h: 2 }, settings: {} };
+    const normalized = normalizeConfig(cfg, withBg);
+    expect(normalized.modules.bg).toEqual({ enabled: true, pinned: null, settings: {} });
+    expect(() => validateConfig(normalized, withBg)).not.toThrow();
+  });
+});
+
 describe('settings schema', () => {
   const schema: SettingDefinition[] = [
     { id: 'n', name: 'Number', type: 'number', default: 5, min: 1, max: 10 },

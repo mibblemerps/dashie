@@ -10,13 +10,8 @@ export { HomeAssistantError, numericState } from './homeassistant.js';
  * (intervals, alert subscriptions, the abort signal) is cleaned up automatically
  * when the module stops, e.g. when it's disabled or its settings change.
  */
-export interface ModuleContext<S extends Record<keyof S, SettingValue> = SettingValues> {
-  readonly id: string;
-  /** Resolved settings (stored values merged over defaults). */
-  readonly settings: S;
-  /** Aborted when the module stops. Pass it to `fetch` and friends. */
-  readonly signal: AbortSignal;
-
+export interface ModuleContext<S extends Record<keyof S, SettingValue> = SettingValues>
+  extends BackgroundModuleContext<S> {
   /** Sends data to the module's front-end. The latest value is cached for new dashboards. */
   publish(data: unknown): void;
 
@@ -25,6 +20,18 @@ export interface ModuleContext<S extends Record<keyof S, SettingValue> = Setting
    * importance has meaningfully changed: every change triggers a re-layout.
    */
   setImportance(importance: number): void;
+}
+
+/**
+ * What a background module gets when it starts: everything in ModuleContext
+ * except the parts that only make sense for a module with a cell on the board.
+ */
+export interface BackgroundModuleContext<S extends Record<keyof S, SettingValue> = SettingValues> {
+  readonly id: string;
+  /** Resolved settings (stored values merged over defaults). */
+  readonly settings: S;
+  /** Aborted when the module stops. Pass it to `fetch` and friends. */
+  readonly signal: AbortSignal;
 
   /** setInterval that is cleared when the module stops. Also runs `fn` immediately if `immediate`. */
   interval(fn: () => void | Promise<void>, ms: number, immediate?: boolean): void;
@@ -57,23 +64,44 @@ export interface ModuleContext<S extends Record<keyof S, SettingValue> = Setting
   };
 }
 
-export interface ServerModule<S extends Record<keyof S, SettingValue> = SettingValues> {
-  /** Unique ID. Must match the client module's ID. */
+interface ModuleBase {
+  /** Unique ID. Must match the client module's ID, if there is one. */
   id: string;
   name: string;
   description: string;
+  settings: SettingDefinition[];
+}
+
+/** A module with a cell on the dashboard and a front-end half in registry.client.ts. */
+export interface DisplayModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase {
+  background?: false;
   /** Default size on the grid, in cells. Users can resize within minSize/maxSize. */
   size: ModuleSize;
   /** Smallest size the module still renders sensibly at. Defaults to 1×1. */
   minSize?: ModuleSize;
   /** Largest allowed size. Defaults to the grid size. */
   maxSize?: ModuleSize;
-  settings: SettingDefinition[];
   /** Importance before the module first calls setImportance. Defaults to 0.5. */
   defaultImportance?: number;
   /** Called when the module starts. May return a cleanup function. */
-  start(ctx: ModuleContext<S>): void | (() => void) | Promise<void | (() => void)>;
+  start(ctx: ModuleContext<S>): ModuleStartResult;
 }
+
+/**
+ * A module with no UI that only runs on the server, e.g. one that watches a feed
+ * and raises alerts. It has no client half and never appears in the layout.
+ */
+export interface BackgroundModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase {
+  background: true;
+  /** Called when the module starts. May return a cleanup function. */
+  start(ctx: BackgroundModuleContext<S>): ModuleStartResult;
+}
+
+export type ModuleStartResult = void | (() => void) | Promise<void | (() => void)>;
+
+export type ServerModule<S extends Record<keyof S, SettingValue> = SettingValues> =
+  | DisplayModule<S>
+  | BackgroundModule<S>;
 
 /** Standard 0-1 importance setting, so every module's importance knobs look the same. */
 export function importanceSetting(id: string, name: string, defaultValue: number, hint?: string): NumberSetting {
@@ -90,6 +118,13 @@ export function importanceSetting(id: string, name: string, defaultValue: number
 }
 
 /** Identity helper that gives modules typed settings. */
-export function defineModule<S extends Record<keyof S, SettingValue>>(module: ServerModule<S>): ServerModule<S> {
+export function defineModule<S extends Record<keyof S, SettingValue>>(module: DisplayModule<S>): DisplayModule<S> {
   return module;
+}
+
+/** Like defineModule, for a module with no UI. Register it in registry.server.ts only. */
+export function defineBackgroundModule<S extends Record<keyof S, SettingValue>>(
+  module: Omit<BackgroundModule<S>, 'background'>,
+): BackgroundModule<S> {
+  return { ...module, background: true };
 }

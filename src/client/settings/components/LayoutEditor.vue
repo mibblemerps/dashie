@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { GridPosition, ModuleInfo, ModuleSize, SettingsState } from '../../../shared/types.js';
+import type { DisplayModuleInfo, GridPosition, ModuleSize, SettingsState } from '../../../shared/types.js';
 import SizeInput from './SizeInput.vue';
 
 const props = defineProps<{ state: SettingsState }>();
@@ -22,8 +22,12 @@ const drag = ref<{ id: string; offset: GridPosition; start: GridPosition; moved:
 const resizing = ref<{ id: string; origin: GridPosition; moved: boolean } | null>(null);
 
 const grid = computed(() => props.state.general.grid);
-const modules = computed(() => new Map(props.state.modules.map((m) => [m.id, m])));
-const enabled = computed(() => props.state.modules.filter((m) => m.enabled));
+/** Background modules have no cell, so the layout editor ignores them. */
+const displayModules = computed(() =>
+  props.state.modules.filter((m): m is DisplayModuleInfo => !m.background),
+);
+const modules = computed(() => new Map(displayModules.value.map((m) => [m.id, m])));
+const enabled = computed(() => displayModules.value.filter((m) => m.enabled));
 const pinned = computed(() => enabled.value.filter((m) => m.pinned));
 const unpinned = computed(() => enabled.value.filter((m) => !m.pinned));
 const dynamicPlacements = computed(() => props.state.layout.placements.filter((p) => !p.pinned));
@@ -31,7 +35,7 @@ const dropped = computed(() =>
   props.state.layout.dropped.map((id) => modules.value.get(id)?.name ?? id),
 );
 
-function pinnedAt(cell: GridPosition): ModuleInfo | undefined {
+function pinnedAt(cell: GridPosition): DisplayModuleInfo | undefined {
   return pinned.value.find(
     (m) =>
       cell.x >= m.pinned!.x &&
@@ -43,7 +47,7 @@ function pinnedAt(cell: GridPosition): ModuleInfo | undefined {
 
 /** A block on the grid (pinned or dynamic) covering `cell`. */
 interface Block {
-  mod: ModuleInfo;
+  mod: DisplayModuleInfo;
   pos: GridPosition;
   size: ModuleSize;
 }
@@ -58,14 +62,14 @@ function blockAt(cell: GridPosition): Block | undefined {
   return dyn ? { mod: dyn, pos: { x: p.x, y: p.y }, size: { w: p.w, h: p.h } } : undefined;
 }
 
-function sizeAllowed(mod: ModuleInfo, size: ModuleSize): boolean {
+function sizeAllowed(mod: DisplayModuleInfo, size: ModuleSize): boolean {
   return (
     size.w >= mod.minSize.w && size.h >= mod.minSize.h && size.w <= mod.maxSize.w && size.h <= mod.maxSize.h
   );
 }
 
 /** Same rules the server enforces: inside the grid and not overlapping another pinned module. */
-function canPlace(mod: ModuleInfo, pos: GridPosition, size: ModuleSize = mod.size): boolean {
+function canPlace(mod: DisplayModuleInfo, pos: GridPosition, size: ModuleSize = mod.size): boolean {
   const { w, h } = size;
   if (pos.x < 0 || pos.y < 0 || pos.x + w > grid.value.cols || pos.y + h > grid.value.rows) return false;
   return !pinned.value.some((other) => {
@@ -76,7 +80,7 @@ function canPlace(mod: ModuleInfo, pos: GridPosition, size: ModuleSize = mod.siz
 }
 
 /** Size a module would get if its bottom-right corner (top-left at `origin`) were dragged to `cell`, clamped to its limits. */
-function resizeTo(mod: ModuleInfo, origin: GridPosition, cell: GridPosition): ModuleSize {
+function resizeTo(mod: DisplayModuleInfo, origin: GridPosition, cell: GridPosition): ModuleSize {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   return {
     w: clamp(cell.x - origin.x + 1, mod.minSize.w, mod.maxSize.w),
@@ -88,7 +92,7 @@ function resizeTo(mod: ModuleInfo, origin: GridPosition, cell: GridPosition): Mo
  * Whether a resize can be applied. Pinned modules must stay in the grid and clear of other pins;
  * dynamic ones only need to respect their limits, since the layout repacks them anyway.
  */
-function canResize(mod: ModuleInfo, size: ModuleSize): boolean {
+function canResize(mod: DisplayModuleInfo, size: ModuleSize): boolean {
   if (!sizeAllowed(mod, size)) return false;
   return !mod.pinned || canPlace(mod, mod.pinned, size);
 }
@@ -202,20 +206,20 @@ function onPointerUp(event: PointerEvent) {
   if (selected.value && cell) place(modules.value.get(selected.value)!, cell);
 }
 
-function place(mod: ModuleInfo, pos: GridPosition) {
+function place(mod: DisplayModuleInfo, pos: GridPosition) {
   if (!canPlace(mod, pos)) return;
   if (mod.pinned?.x !== pos.x || mod.pinned?.y !== pos.y) emit('pin', mod.id, pos);
   selected.value = null;
 }
 
-function resize(mod: ModuleInfo, size: ModuleSize) {
+function resize(mod: DisplayModuleInfo, size: ModuleSize) {
   if (!canResize(mod, size)) return;
   if (size.w === mod.size.w && size.h === mod.size.h) return;
   emit('resize', mod.id, size);
 }
 
 /** Why a size typed into the list can't be applied, if it can't. */
-function sizeProblem(mod: ModuleInfo, size: ModuleSize): string | null {
+function sizeProblem(mod: DisplayModuleInfo, size: ModuleSize): string | null {
   if (!sizeAllowed(mod, size)) {
     return `Must be between ${mod.minSize.w}×${mod.minSize.h} and ${mod.maxSize.w}×${mod.maxSize.h}`;
   }
@@ -223,7 +227,7 @@ function sizeProblem(mod: ModuleInfo, size: ModuleSize): string | null {
   return null;
 }
 
-function isDefaultSize(mod: ModuleInfo) {
+function isDefaultSize(mod: DisplayModuleInfo) {
   return mod.size.w === mod.defaultSize.w && mod.size.h === mod.defaultSize.h;
 }
 

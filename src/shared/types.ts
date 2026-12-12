@@ -110,26 +110,42 @@ export type ServerMessage =
 
 // ---- Settings API ----
 
-export interface ModuleInfo {
+interface ModuleInfoBase {
   id: string;
   name: string;
   description: string;
+  settingsSchema: SettingDefinition[];
+  enabled: boolean;
+  /** Secret values are replaced by `null`; see `secretsSet`. */
+  settings: SettingValues;
+  /** Which secret settings currently have a value. */
+  secretsSet: string[];
+  /** Whether the module is currently running (enabled and started). */
+  running: boolean;
+  /** Current error, e.g. a failure to start. */
+  error: string | null;
+}
+
+/** A module with a cell on the dashboard. */
+export interface DisplayModuleInfo extends ModuleInfoBase {
+  background: false;
   /** Current size (the user's override, or the default). */
   size: ModuleSize;
   defaultSize: ModuleSize;
   minSize: ModuleSize;
   /** Largest allowed size, already capped to the grid. */
   maxSize: ModuleSize;
-  settingsSchema: SettingDefinition[];
-  enabled: boolean;
   pinned: GridPosition | null;
-  /** Secret values are replaced by `null`; see `secretsSet`. */
-  settings: SettingValues;
-  /** Which secret settings currently have a value. */
-  secretsSet: string[];
   /** Current importance, or `null` if the module isn't running. */
   importance: number | null;
 }
+
+/** A module with no UI that only runs on the server. */
+export interface BackgroundModuleInfo extends ModuleInfoBase {
+  background: true;
+}
+
+export type ModuleInfo = DisplayModuleInfo | BackgroundModuleInfo;
 
 export interface SettingsState {
   general: {

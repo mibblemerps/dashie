@@ -191,6 +191,32 @@ Everything registered through `ctx` (intervals, alert subscriptions, the abort `
 the module stops. A module stops when it's disabled, and it restarts with new settings when they change. If
 `start` throws, the error is shown in the module's cell.
 
+### Background modules
+
+A module that has no UI and only runs on the server (for example, one that watches a feed and raises alerts)
+uses `defineBackgroundModule` and is registered in `registry.server.ts` only:
+
+```ts
+import { defineBackgroundModule } from '../../server/module-api.js';
+
+export default defineBackgroundModule<{ region: string }>({
+  id: 'example-alerts',
+  name: 'Example alerts',
+  description: 'Raises an alert when something happens.',
+  settings: [{ id: 'region', name: 'Region', type: 'string', default: '' }],
+  start(ctx) {
+    ctx.interval(async () => {
+      // ...
+      ctx.alerts.raise({ id: 'thing', icon: '⚠️', name: 'Something happened', body: '' });
+    }, 5 * 60_000, true);
+  },
+});
+```
+
+It has no size, never appears in the layout, and its `ctx` has no `publish` or `setImportance`. Everything else
+(settings, intervals, alerts, Home Assistant, cleanup) works the same. It's enabled and configured on the
+Modules tab, which also shows its error if `start` throws.
+
 **`client.ts`** runs in the dashboard:
 
 ```ts

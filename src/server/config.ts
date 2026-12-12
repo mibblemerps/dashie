@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { GridPosition, GridSize, ModuleSize, SettingValues } from '../shared/types.js';
 import { HomeAssistantError, type HomeAssistantConfig, normalizeHaUrl } from './homeassistant.js';
-import type { ServerModule } from './module-api.js';
+import type { DisplayModule, ServerModule } from './module-api.js';
 import { ValidationError } from './settings-schema.js';
 
 export interface ModuleConfig {
@@ -28,12 +28,12 @@ export interface DashieConfig {
 
 export const GRID_LIMITS = { min: 1, max: 48 };
 
-export function minSize(mod: ServerModule<any>): ModuleSize {
+export function minSize(mod: DisplayModule<any>): ModuleSize {
   return mod.minSize ?? { w: 1, h: 1 };
 }
 
 /** The module's max size, capped to the grid. */
-export function maxSize(mod: ServerModule<any>, grid: GridSize): ModuleSize {
+export function maxSize(mod: DisplayModule<any>, grid: GridSize): ModuleSize {
   return {
     w: Math.min(mod.maxSize?.w ?? Infinity, grid.cols),
     h: Math.min(mod.maxSize?.h ?? Infinity, grid.rows),
@@ -41,7 +41,7 @@ export function maxSize(mod: ServerModule<any>, grid: GridSize): ModuleSize {
 }
 
 /** The user's size if set, otherwise the module default. */
-export function effectiveSize(mod: ServerModule<any>, cfg: ModuleConfig | undefined): ModuleSize {
+export function effectiveSize(mod: DisplayModule<any>, cfg: ModuleConfig | undefined): ModuleSize {
   return cfg?.size ?? mod.size;
 }
 
@@ -65,11 +65,19 @@ export function defaultConfig(): DashieConfig {
   };
 }
 
-/** Fills in missing module entries so every registered module has a config. */
+/** Fills in missing module entries so every registered module has a config, and drops stale layout for background modules. */
 export function normalizeConfig(config: DashieConfig, modules: ServerModule<any>[]): DashieConfig {
   const result = structuredClone(config);
   for (const mod of modules) {
-    if (result.modules[mod.id]) continue;
+    const existing = result.modules[mod.id];
+    if (existing) {
+      // Background modules have no cell, e.g. if a module stopped having a UI.
+      if (mod.background) {
+        existing.pinned = null;
+        delete existing.size;
+      }
+      continue;
+    }
     const firstRun = FIRST_RUN_MODULES[mod.id] ?? {};
     result.modules[mod.id] = {
       enabled: firstRun.enabled ?? false,
@@ -82,7 +90,8 @@ export function normalizeConfig(config: DashieConfig, modules: ServerModule<any>
 
 /**
  * Checks the parts of the config that would make the board inconsistent:
- * grid bounds, pinned modules fitting in the grid, and pinned modules overlapping.
+ * grid bounds, pinned modules fitting in the grid, pinned modules overlapping, and
+ * background modules having no size or position.
  */
 export function validateConfig(config: DashieConfig, modules: ServerModule<any>[]): void {
   const { cols, rows } = config.general.grid;
@@ -102,6 +111,10 @@ export function validateConfig(config: DashieConfig, modules: ServerModule<any>[
   const occupied = new Map<string, string>();
   for (const mod of modules) {
     const cfg = config.modules[mod.id];
+    if (mod.background) {
+      if (cfg?.pinned || cfg?.size) throw new ValidationError(`${mod.name} runs in the background and has no size or position`);
+      continue;
+    }
     if (cfg?.size) {
       const { w, h } = cfg.size;
       const min = minSize(mod);

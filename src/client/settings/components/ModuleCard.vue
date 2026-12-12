@@ -55,6 +55,7 @@ const dirty = computed(() => Object.keys(changes.value).length > 0);
 const status = computed(() => {
   const m = props.module;
   if (!m.enabled) return 'Disabled';
+  if (m.background) return m.running ? 'Running in the background' : 'Not running';
   if (m.pinned) return `Pinned at ${m.pinned.x}, ${m.pinned.y}`;
   return m.importance === null ? 'Dynamic' : `Dynamic · importance ${m.importance.toFixed(2)}`;
 });
@@ -94,7 +95,8 @@ function setEnabled(enabled: boolean) {
     <header class="module-card-header">
       <div class="module-card-title">
         <h2>{{ module.name }}</h2>
-        <span class="pill">{{ module.size.w }}×{{ module.size.h }}</span>
+        <span v-if="module.background" class="pill">Background</span>
+        <span v-else class="pill">{{ module.size.w }}×{{ module.size.h }}</span>
         <span class="muted small">{{ status }}</span>
       </div>
       <div class="module-card-actions">
@@ -119,6 +121,7 @@ function setEnabled(enabled: boolean) {
       </div>
     </header>
     <p class="muted">{{ module.description }}</p>
+    <p v-if="module.error" class="warn-text small">⚠ {{ module.error }}</p>
 
     <dialog
       v-if="module.settingsSchema.length"
