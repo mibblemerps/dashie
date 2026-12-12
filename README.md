@@ -187,6 +187,9 @@ Requests are cancelled when the module stops and time out after 10s. Errors are 
 messages written for the user (bad token, unknown entity, can't connect), so they can go straight on screen.
 Changing the connection doesn't restart modules, because the client reads the saved settings on every request.
 
+`ctx.cacheDir` is a directory (`data/cache/<id>/`) where a module can keep files across restarts, e.g. the result
+of an expensive download. It may not exist yet, so create it before writing.
+
 Everything registered through `ctx` (intervals, alert subscriptions, the abort `signal`) is cleaned up when
 the module stops. A module stops when it's disabled, and it restarts with new settings when they change. If
 `start` throws, the error is shown in the module's cell.
@@ -215,7 +218,7 @@ export default defineBackgroundModule<{ region: string }>({
 
 It has no size, never appears in the layout, and its `ctx` has no `publish` or `setImportance`. Instead it has
 `ctx.setError(message | null)`, which shows a problem (say, a failing fetch) on its card on the Modules tab.
-Everything else (settings, intervals, alerts, Home Assistant, cleanup) works the same. If `start` throws, that
+Everything else (settings, intervals, alerts, Home Assistant, cleanup, `cacheDir`) works the same. If `start` throws, that
 error is shown on the card too.
 
 **`client.ts`** runs in the dashboard:
@@ -273,4 +276,4 @@ only those classes and variables. To add a theme, drop in a new `.css` file and 
 | **Clock**   | 4×2  | Ticks in the browser. 12/24h, seconds, date, timezone. Hides the date when one row tall.                               |
 | **Weather** | 4×3  | Open-Meteo, no API key. Set latitude and longitude in Settings. Drops the forecast, then details, when smaller. Shows wind gusts, UV (in daylight) and rain rate (while raining). Optionally takes temperature, humidity, wind, gusts, feels-like, rain rate and UV from your own weather station's Home Assistant sensors (📡 in the header). Each field falls back to Open-Meteo if its sensor is unset or unavailable. Units are converted from the sensor's `unit_of_measurement`. |
 | **Alerts**  | 4×5  | Lists active alerts. Hidden when empty unless pinned (configurable).                                                   |
-| **BOM weather warnings** | Background | Raises a persistent alert for each Bureau of Meteorology warning covering your location (town, postcode, or latitude/longitude) until it's cancelled, final or expired. Uses BOM's unofficial JSON API behind weather.bom.gov.au, so it may break without notice. Needs the Alerts module to be seen. |
+| **BOM weather warnings** | Background | Raises a persistent alert for each Bureau of Meteorology warning covering your location (a BOM forecast town, or latitude/longitude) until it's cancelled, final or expired. Reads BOM's official anonymous FTP feed (CAP XML). On first run it downloads BOM's warning-area boundaries (~90 MB) to find which districts, catchments and so on contain your location, and caches the result in `data/cache/bom-alerts/` for 30 days. Flood warnings apply to a whole river catchment, so they can cover a wide area. Needs the Alerts module to be seen. |

@@ -37,6 +37,11 @@ interface BaseContext<S extends Record<keyof S, SettingValue>> {
   readonly settings: S;
   /** Aborted when the module stops. Pass it to `fetch` and friends. */
   readonly signal: AbortSignal;
+  /**
+   * A directory for this module's cache files (`data/cache/<id>/` by default). It survives
+   * restarts but may not exist yet, so create it before writing.
+   */
+  readonly cacheDir: string;
 
   /** setInterval that is cleared when the module stops. Also runs `fn` immediately if `immediate`. */
   interval(fn: () => void | Promise<void>, ms: number, immediate?: boolean): void;

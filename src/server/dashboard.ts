@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type {
   GeneralUpdate,
   HomeAssistantTestResult,
@@ -36,6 +37,8 @@ export interface DashboardOptions {
   store: ConfigStore;
   config: DashieConfig;
   listThemes: () => Promise<string[]>;
+  /** Parent of every module's cache directory. */
+  cacheDir: string;
 }
 
 /**
@@ -53,6 +56,7 @@ export class Dashboard {
   private readonly listeners = new Set<(msg: ServerMessage) => void>();
   private readonly store: ConfigStore;
   private readonly listThemes: () => Promise<string[]>;
+  private readonly cacheDir: string;
   private config: DashieConfig;
   private layout: Layout;
   /** Serialises config mutations so concurrent requests can't interleave. */
@@ -67,6 +71,7 @@ export class Dashboard {
     this.modules = new Map(options.modules.map((m) => [m.id, m]));
     this.store = options.store;
     this.listThemes = options.listThemes;
+    this.cacheDir = options.cacheDir;
     this.config = normalizeConfig(options.config, options.modules);
     this.layout = this.computeLayout();
   }
@@ -307,6 +312,7 @@ export class Dashboard {
       id,
       settings,
       signal: running.abort.signal,
+      cacheDir: join(this.cacheDir, id),
       interval: (fn, ms, immediate = false) => {
         const run = () => {
           if (!alive()) return;

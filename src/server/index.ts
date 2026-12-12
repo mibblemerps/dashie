@@ -45,6 +45,7 @@ async function main(): Promise<void> {
     store,
     config: await store.load(),
     listThemes,
+    cacheDir: join(dirname(configPath), 'cache'),
   });
   await dashboard.start();
 
