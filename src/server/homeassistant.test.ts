@@ -49,6 +49,21 @@ describe('HomeAssistant', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer secret');
   });
 
+  it('fetches every state in one request, keyed by entity ID', async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json([
+        { ...entity('21', '°C'), entity_id: 'sensor.a' },
+        { ...entity('on'), entity_id: 'light.b' },
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const states = await ha().getStates();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe('http://ha.local:8123/api/states');
+    expect(states.get('sensor.a')?.state).toBe('21');
+    expect(states.get('light.b')?.state).toBe('on');
+  });
+
   it('explains common failures', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 401 })));
     await expect(ha().getState('sensor.x')).rejects.toThrow(/rejected the access token/);

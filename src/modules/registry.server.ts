@@ -9,6 +9,7 @@ import outages from './outages/server.js';
 import pager from './pager/server.js';
 import power from './power/server.js';
 import rivercam from './rivercam/server.js';
+import rooms from './rooms/server.js';
 import weather from './weather/server.js';
 
-export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power];
+export const serverModules: ServerModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms];

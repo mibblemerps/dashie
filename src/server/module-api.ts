@@ -75,6 +75,8 @@ interface BaseContext<S extends Record<keyof S, SettingValue>> {
     readonly configured: boolean;
     /** Throws a HomeAssistantError with a user-readable message on failure. */
     getState(entityId: string): Promise<HaEntityState>;
+    /** Every entity's state in one request, keyed by entity ID. Throws like getState. */
+    getStates(): Promise<Map<string, HaEntityState>>;
   };
 
   log: {

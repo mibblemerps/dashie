@@ -394,6 +394,7 @@ export class Dashboard {
           return ha.configured;
         },
         getState: (entityId) => ha.getState(entityId, running.abort.signal),
+        getStates: () => ha.getStates(running.abort.signal),
       },
       log,
     } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance' | 'assets'>;

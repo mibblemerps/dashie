@@ -57,6 +57,13 @@ export class HomeAssistant {
     });
   }
 
+  /** Every entity's state in one request, keyed by entity ID. */
+  async getStates(signal?: AbortSignal): Promise<Map<string, HaEntityState>> {
+    const states = await this.request<HaEntityState[]>('/api/states', signal);
+    if (!Array.isArray(states)) throw new HomeAssistantError('Home Assistant sent an unexpected list of states');
+    return new Map(states.map((s) => [s.entity_id, s]));
+  }
+
   /** Checks a URL/token pair (saved or not) and returns HA's location name and version. */
   static async test(
     config: HomeAssistantConfig,
