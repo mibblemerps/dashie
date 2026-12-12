@@ -1,3 +1,4 @@
+import '../fonts.js';
 import { clientModules } from '../../modules/registry.client.js';
 import type { Layout, Placement, ServerMessage } from '../../shared/types.js';
 import './dashboard.css';

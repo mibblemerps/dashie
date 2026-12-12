@@ -34,7 +34,8 @@
   --dashie-highlight-bg: #2a2412;
   --dashie-highlight-border: #f2b84b;
 
-  --dashie-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  /* Both fonts are bundled with the client (src/client/fonts.ts). */
+  --dashie-font: 'Noto Sans Variable', 'Noto Color Emoji', system-ui, sans-serif;
   --dashie-radius: 14px;
   --dashie-radius-sm: 8px;
   --dashie-gap: 10px;
