@@ -8,6 +8,7 @@ import pager from './pager/client.js';
 import power from './power/client.js';
 import rivercam from './rivercam/client.js';
 import rooms from './rooms/client.js';
+import water from './water/client.js';
 import weather from './weather/client.js';
 
-export const clientModules: ClientModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms];
+export const clientModules: ClientModule<any>[] = [clock, weather, alerts, bom, pager, outages, rivercam, power, rooms, water];
