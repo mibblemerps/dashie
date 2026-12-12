@@ -1,0 +1,27 @@
+# Production deployment for the home server: runs the published image and keeps it up to date.
+# Install: copy to /opt/dashie/compose.yaml, then `docker compose up -d` in /opt/dashie.
+services:
+  dashie:
+    image: ghcr.io/mibblemerps/dashie:latest
+    container_name: dashie
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Settings, layout and password hash. Must be writable by UID 1000 (the container's "node" user).
+      - ./data:/app/data
+    labels:
+      # Only containers with this label are updated by the Watchtower below.
+      com.centurylinklabs.watchtower.enable: "true"
+
+  watchtower:
+    # Maintained fork of containrrr/watchtower (the original no longer works with Docker 29+).
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true" # leave the server's other containers alone
+      WATCHTOWER_POLL_INTERVAL: "300" # check for a new image every 5 minutes
+      WATCHTOWER_CLEANUP: "true"      # delete old images after updating

@@ -53,6 +53,22 @@ themselves.
 
 `docker compose logs -f` shows the server log. The container has a health check against `/api/auth`.
 
+### Automatic updates (GHCR + Watchtower)
+
+Every push to `main` runs `.github/workflows/docker.yml`, which builds the image for amd64 and arm64 and
+publishes it as `ghcr.io/mibblemerps/dashie:latest`. For a server that should follow `main` automatically,
+use `deploy/server/compose.yaml` instead of building locally:
+
+```sh
+mkdir -p /opt/dashie/data && chown 1000:1000 /opt/dashie/data
+cp deploy/server/compose.yaml /opt/dashie/compose.yaml
+cd /opt/dashie && docker compose up -d
+```
+
+It runs Dashie from the published image plus Watchtower, which checks for a new image every 5 minutes, restarts
+Dashie on it and deletes the old image. Watchtower only touches containers labelled
+`com.centurylinklabs.watchtower.enable=true`, so other containers on the server are left alone.
+
 ### On the Raspberry Pi
 
 The Pi only needs Chromium (and `curl`, both preinstalled on Raspberry Pi OS desktop). It doesn't need Node
