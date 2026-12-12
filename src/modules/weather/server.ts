@@ -67,9 +67,17 @@ export default defineModule<WeatherSettings>({
   minSize: { w: 2, h: 2 },
   defaultImportance: 0.3,
   settings: [
-    { id: 'location', name: 'Location name', type: 'string', default: '', hint: 'Shown as the module title.' },
+    {
+      id: 'location',
+      category: 'Location',
+      name: 'Location name',
+      type: 'string',
+      default: '',
+      hint: 'Shown as the module title.',
+    },
     {
       id: 'latitude',
+      category: 'Location',
       name: 'Latitude',
       type: 'number',
       default: null,
@@ -80,6 +88,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'longitude',
+      category: 'Location',
       name: 'Longitude',
       type: 'number',
       default: null,
@@ -90,6 +99,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'units',
+      category: 'Forecast',
       name: 'Units',
       type: 'enum',
       default: 'metric',
@@ -98,9 +108,18 @@ export default defineModule<WeatherSettings>({
         { value: 'imperial', label: 'Imperial (°F, mph)' },
       ],
     },
-    { id: 'refreshMinutes', name: 'Refresh every (minutes)', type: 'number', default: 15, min: 5, max: 180 },
+    {
+      id: 'refreshMinutes',
+      category: 'Forecast',
+      name: 'Refresh every (minutes)',
+      type: 'number',
+      default: 15,
+      min: 5,
+      max: 180,
+    },
     {
       id: 'stationTemperature',
+      category: 'Weather station',
       name: 'Station temperature sensor',
       type: 'string',
       default: '',
@@ -109,6 +128,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationHumidity',
+      category: 'Weather station',
       name: 'Station humidity sensor',
       type: 'string',
       default: '',
@@ -116,6 +136,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationWind',
+      category: 'Weather station',
       name: 'Station wind speed sensor',
       type: 'string',
       default: '',
@@ -123,6 +144,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationFeelsLike',
+      category: 'Weather station',
       name: 'Station feels-like sensor',
       type: 'string',
       default: '',
@@ -131,6 +153,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationWindGust',
+      category: 'Weather station',
       name: 'Station wind gust sensor',
       type: 'string',
       default: '',
@@ -138,6 +161,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationRainRate',
+      category: 'Weather station',
       name: 'Station rain rate sensor',
       type: 'string',
       default: '',
@@ -146,6 +170,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationUvIndex',
+      category: 'Weather station',
       name: 'Station UV index sensor',
       type: 'string',
       default: '',
@@ -153,6 +178,7 @@ export default defineModule<WeatherSettings>({
     },
     {
       id: 'stationRefreshSeconds',
+      category: 'Weather station',
       name: 'Read station every (seconds)',
       type: 'number',
       default: 60,

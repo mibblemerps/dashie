@@ -201,7 +201,15 @@ button:focus-visible {
 .module-card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .module-card-title h2 { margin: 0; }
 .module-card-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-.settings-form { display: grid; }
+.settings-form { display: grid; gap: 8px; }
+.settings-group + .settings-group { padding-top: 12px; border-top: 1px solid var(--border); }
+.settings-group-title {
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
 
 /* ---- Modal ---- */
 

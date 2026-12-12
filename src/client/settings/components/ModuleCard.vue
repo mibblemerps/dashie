@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { ModuleInfo, ModuleUpdate, SettingValues } from '../../../shared/types.js';
+import type { ModuleInfo, ModuleUpdate, SettingDefinition, SettingValues } from '../../../shared/types.js';
 import SettingField from './SettingField.vue';
 
 const props = defineProps<{
@@ -34,6 +34,22 @@ const changes = computed<SettingValues>(() => {
   }
   return result;
 });
+/** Settings grouped for display: uncategorised first, then categories in schema order. */
+const groups = computed(() => {
+  const byCategory = new Map<string, SettingDefinition[]>();
+  for (const def of props.module.settingsSchema) {
+    const key = def.category ?? '';
+    if (!byCategory.has(key)) byCategory.set(key, []);
+    byCategory.get(key)!.push(def);
+  }
+  const uncategorised = byCategory.get('');
+  byCategory.delete('');
+  return [
+    ...(uncategorised ? [{ category: null, settings: uncategorised }] : []),
+    ...[...byCategory].map(([category, settings]) => ({ category, settings })),
+  ];
+});
+
 const dirty = computed(() => Object.keys(changes.value).length > 0);
 
 const status = computed(() => {
@@ -118,21 +134,24 @@ function setEnabled(enabled: boolean) {
           <button type="button" class="ghost small" aria-label="Close" @click="closeSettings">✕</button>
         </header>
         <div class="settings-form">
-          <div v-for="def in module.settingsSchema" :key="def.id" class="settings-form-row">
-            <SettingField
-              v-model="draft[def.id]!"
-              :def="def"
-              :secret-set="module.secretsSet.includes(def.id)"
-            />
-            <button
-              v-if="def.type === 'string' && def.secret && module.secretsSet.includes(def.id)"
-              type="button"
-              class="link small"
-              @click="clearSecret(def.id)"
-            >
-              Clear saved value
-            </button>
-          </div>
+          <section v-for="group in groups" :key="group.category ?? ''" class="settings-group">
+            <h3 v-if="group.category" class="settings-group-title">{{ group.category }}</h3>
+            <div v-for="def in group.settings" :key="def.id" class="settings-form-row">
+              <SettingField
+                v-model="draft[def.id]!"
+                :def="def"
+                :secret-set="module.secretsSet.includes(def.id)"
+              />
+              <button
+                v-if="def.type === 'string' && def.secret && module.secretsSet.includes(def.id)"
+                type="button"
+                class="link small"
+                @click="clearSecret(def.id)"
+              >
+                Clear saved value
+              </button>
+            </div>
+          </section>
         </div>
         <div class="form-actions">
           <button type="button" class="ghost" @click="closeSettings">Cancel</button>

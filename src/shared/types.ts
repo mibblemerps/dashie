@@ -10,6 +10,11 @@ interface SettingBase {
   name: string;
   /** Subtext shown on the settings page to explain the setting. */
   hint?: string;
+  /**
+   * Optional group heading on the settings page. Uncategorised settings come first,
+   * then each category in the order it first appears in the schema.
+   */
+  category?: string;
 }
 
 export interface NumberSetting extends SettingBase {
