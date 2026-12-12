@@ -10,4 +10,4 @@ services:
       # Settings, layout and password hash. Must be writable by UID 1000 (the container's "node" user).
       - ./data:/app/data
     # environment:
-    #   TZ: Australia/Sydney   # only affects server log timestamps; the Clock module uses the browser's time
+    #   TZ: Australia/Sydney   # only affects server log timestamps; modules use the timezone in Settings → General

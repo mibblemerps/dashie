@@ -13,7 +13,6 @@ interface ImmichSettings {
   serverUrl: string;
   apiKey: string;
   partnerApiKey: string;
-  timezone: string;
   maxPhotos: number;
   slideSeconds: number;
   fit: string;
@@ -69,8 +68,8 @@ export function pickPhotos(memoriesByAccount: ImmichMemory[][], max: number): Pi
   return picked.sort((a, b) => a.year - b.year || a.takenAt.localeCompare(b.takenAt));
 }
 
-/** Today's date as YYYY-MM-DD in `timeZone` (or the server's zone). */
-export function localDate(now: Date, timeZone: string | undefined): string {
+/** Today's date as YYYY-MM-DD in `timeZone`. */
+export function localDate(now: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
@@ -90,7 +89,7 @@ export default defineModule<ImmichSettings>({
   id: 'immich',
   name: 'Immich memories',
   description:
-    "A slideshow of today's \"On this day\" memories from Immich: photos taken on this date in previous years. Immich only makes memories from each person's own library (partner sharing doesn't add to them), so to include a partner's photos, add an API key from their account too. Hidden on days with no memories.",
+    "A slideshow of today's \"On this day\" memories from Immich.",
   size: { w: 4, h: 4 },
   defaultImportance: 0,
   settings: [
@@ -118,18 +117,9 @@ export default defineModule<ImmichSettings>({
       type: 'string',
       default: '',
       secret: true,
-      hint: "An API key from your partner's account, to include their memories too. Photos in both libraries are only shown once.",
+      hint: "Account Settings → API Keys in Immich. It needs the memory.read and asset.view permissions.",
     },
-    {
-      id: 'timezone',
-      category: 'Immich',
-      name: 'Timezone',
-      type: 'string',
-      default: '',
-      placeholder: 'e.g. Australia/Adelaide',
-      hint: "IANA timezone name, used to work out today's date. Leave blank to use the server's timezone (UTC in Docker unless TZ is set).",
-    },
-    { id: 'maxPhotos', category: 'Slideshow', name: 'Most photos to show', type: 'number', default: 40, min: 1, max: 200, hint: 'Spread evenly over the years when there are more.' },
+    { id: 'maxPhotos', category: 'Slideshow', name: 'Most photos to show', type: 'number', default: 40, min: 1, max: 200 },
     { id: 'slideSeconds', category: 'Slideshow', name: 'Seconds per photo', type: 'number', default: 10, min: 3, max: 600 },
     {
       id: 'fit',
@@ -146,19 +136,11 @@ export default defineModule<ImmichSettings>({
     importanceSetting('importance', 'Importance', 0.5, 'Used on days with memories; the module is always hidden on days without any (unless pinned).'),
   ],
 
-  async validateSettings(settings, { signal }) {
+  async validateSettings(settings, { signal, timezone }) {
     const accounts = accountsFrom(settings);
     if (accounts.length === 0) return null; // not set up yet
     if (!/^https?:\/\//i.test(settings.serverUrl.trim())) return 'The server URL must start with http:// or https://.';
-    const timezone = settings.timezone.trim();
-    if (timezone) {
-      try {
-        new Intl.DateTimeFormat(undefined, { timeZone: timezone });
-      } catch {
-        return `Unknown timezone "${timezone}".`;
-      }
-    }
-    const today = localDate(new Date(), timezone || undefined);
+    const today = localDate(new Date(), timezone);
     for (const [i, account] of accounts.entries()) {
       try {
         await fetchMemories(account, today, signal);
@@ -173,8 +155,6 @@ export default defineModule<ImmichSettings>({
   start(ctx) {
     const { settings } = ctx;
     const accounts = accountsFrom(settings);
-    const timezone = settings.timezone.trim() || undefined;
-    if (timezone) new Intl.DateTimeFormat(undefined, { timeZone: timezone }); // throws for unknown zones
 
     let importance: number | null = null;
     const setImportance = (hasPhotos: boolean) => {
@@ -197,7 +177,7 @@ export default defineModule<ImmichSettings>({
     ctx.publish({ status: 'loading' } satisfies ImmichData);
 
     const refresh = async () => {
-      const date = localDate(new Date(), timezone);
+      const date = localDate(new Date(), ctx.timezone);
       const results = await Promise.allSettled(accounts.map((account) => fetchMemories(account, date, ctx.signal)));
       if (ctx.signal.aborted) return;
 

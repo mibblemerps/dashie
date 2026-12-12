@@ -45,6 +45,11 @@ interface BaseContext<S extends Record<keyof S, SettingValue>> {
   readonly id: string;
   /** Resolved settings (stored values merged over defaults). */
   readonly settings: S;
+  /**
+   * The dashboard's timezone (Settings → General), an IANA name. It can change
+   * without a restart, so read it each time rather than once in `start`.
+   */
+  readonly timezone: string;
   /** Aborted when the module stops. Pass it to `fetch` and friends. */
   readonly signal: AbortSignal;
   /**
@@ -111,6 +116,8 @@ export interface SettingsCheckContext {
   readonly signal: AbortSignal;
   /** Same directory as the module's `ctx.cacheDir`. */
   readonly cacheDir: string;
+  /** Same as `ctx.timezone`. */
+  readonly timezone: string;
   log: BaseContext<SettingValues>['log'];
 }
 

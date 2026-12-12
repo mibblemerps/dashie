@@ -128,3 +128,38 @@ describe('renamed modules', () => {
     }
   });
 });
+
+describe('timezone', () => {
+  it('gives modules the current timezone, without a restart when it changes', async () => {
+    let read!: () => string;
+    let starts = 0;
+    const mod = defineModule({
+      id: 'tz',
+      name: 'TZ',
+      description: '',
+      size: { w: 1, h: 1 },
+      settings: [],
+      start(ctx) {
+        starts++;
+        read = () => ctx.timezone;
+      },
+    });
+    const config = defaultConfig();
+    config.modules.tz = { enabled: true, pinned: null, settings: {} };
+    const dashboard = new Dashboard({
+      modules: [mod],
+      store: { save: async () => {} } as never,
+      config,
+      listThemes: async () => ['default'],
+      cacheDir: '/nonexistent',
+    });
+    await dashboard.start();
+    expect(read()).toBe('Australia/Adelaide');
+
+    await dashboard.updateGeneral({ timezone: 'Europe/London' });
+    expect(read()).toBe('Europe/London');
+    expect(starts).toBe(1);
+    expect((await dashboard.settingsState()).general.timezone).toBe('Europe/London');
+    await expect(dashboard.updateGeneral({ timezone: 'Nowhere/Special' })).rejects.toThrow(/Unknown timezone/);
+  });
+});

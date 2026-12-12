@@ -148,6 +148,7 @@ export interface SettingsState {
   general: {
     theme: string;
     grid: GridSize;
+    timezone: string;
     hasPassword: boolean;
     homeAssistant: { url: string; hasToken: boolean };
   };
@@ -167,6 +168,7 @@ export interface ModuleUpdate {
 export interface GeneralUpdate {
   theme?: string;
   grid?: GridSize;
+  timezone?: string;
   homeAssistant?: HomeAssistantUpdate;
 }
 

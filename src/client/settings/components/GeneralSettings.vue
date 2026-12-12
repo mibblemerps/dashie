@@ -9,13 +9,15 @@ const emit = defineEmits<{ update: [update: GeneralUpdate]; 'set-password': [pas
 const theme = ref(props.state.general.theme);
 const cols = ref(props.state.general.grid.cols);
 const rows = ref(props.state.general.grid.rows);
+const timezone = ref(props.state.general.timezone);
 // Only reset the form when the saved values actually change.
 watch(
-  () => JSON.stringify([props.state.general.theme, props.state.general.grid]),
+  () => JSON.stringify([props.state.general.theme, props.state.general.grid, props.state.general.timezone]),
   () => {
     theme.value = props.state.general.theme;
     cols.value = props.state.general.grid.cols;
     rows.value = props.state.general.grid.rows;
+    timezone.value = props.state.general.timezone;
   },
 );
 
@@ -23,11 +25,20 @@ const dirty = computed(
   () =>
     theme.value !== props.state.general.theme ||
     cols.value !== props.state.general.grid.cols ||
-    rows.value !== props.state.general.grid.rows,
+    rows.value !== props.state.general.grid.rows ||
+    timezone.value.trim() !== props.state.general.timezone,
 );
 
 function save() {
-  emit('update', { theme: theme.value, grid: { cols: Number(cols.value), rows: Number(rows.value) } });
+  const update: GeneralUpdate = {};
+  const general = props.state.general;
+  // Only send what changed: theme and grid changes reload every dashboard.
+  if (theme.value !== general.theme) update.theme = theme.value;
+  if (cols.value !== general.grid.cols || rows.value !== general.grid.rows) {
+    update.grid = { cols: Number(cols.value), rows: Number(rows.value) };
+  }
+  if (timezone.value.trim() !== general.timezone) update.timezone = timezone.value.trim();
+  emit('update', update);
 }
 
 // ---- Home Assistant ----
@@ -119,6 +130,11 @@ function removePassword() {
           <input v-model.number="rows" type="number" min="1" max="48" step="1" required />
         </label>
       </div>
+      <label class="field">
+        <span class="field-label">Timezone</span>
+        <input v-model="timezone" type="text" placeholder="Australia/Adelaide" autocomplete="off" required />
+        <span class="field-hint">IANA timezone name, used by modules that need today’s date, such as Immich memories.</span>
+      </label>
       <div class="form-actions">
         <button type="submit" class="primary" :disabled="!dirty">Save</button>
       </div>

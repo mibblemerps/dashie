@@ -36,7 +36,7 @@ export default defineClientModule<ClockData>({
     return {
       update(data) {
         options = data;
-        const timeZone = data.timezone ?? undefined;
+        const timeZone = data.timezone;
         timeFormat = new Intl.DateTimeFormat(undefined, {
           hour: 'numeric',
           minute: '2-digit',

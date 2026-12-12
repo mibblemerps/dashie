@@ -154,6 +154,7 @@ export class Dashboard {
       general: {
         theme: this.config.general.theme,
         grid: { ...this.config.general.grid },
+        timezone: this.config.general.timezone,
         hasPassword: !!this.config.general.passwordHash,
         homeAssistant: {
           url: this.config.general.homeAssistant.url,
@@ -177,14 +178,15 @@ export class Dashboard {
       if (update.grid !== undefined) {
         next.general.grid = { cols: Number(update.grid.cols), rows: Number(update.grid.rows) };
       }
+      if (update.timezone !== undefined) next.general.timezone = update.timezone;
       if (update.homeAssistant !== undefined) {
         next.general.homeAssistant = this.resolveHomeAssistant(update.homeAssistant);
       }
       validateConfig(next, [...this.modules.values()]);
       await this.commit(next);
       this.relayout();
-      // Theme and grid changes are cheapest to apply with a full reload. Home Assistant
-      // changes need nothing: modules read the connection settings on every request.
+      // Theme and grid changes are cheapest to apply with a full reload. Timezone and Home
+      // Assistant changes need nothing: modules read them whenever they use them.
       if (update.theme !== undefined || update.grid !== undefined) this.broadcast({ type: 'reload' });
     });
   }
@@ -296,6 +298,7 @@ export class Dashboard {
       const check = def.validateSettings(resolveSettings(def.settings, stored), {
         signal: abort.signal,
         cacheDir: join(this.cacheDir, def.id),
+        timezone: this.config.general.timezone,
         log,
       });
       problem = await Promise.race([check, timeout]);
@@ -363,6 +366,11 @@ export class Dashboard {
     const log = prefixedLogger(id);
     const settings = resolveSettings(def.settings, this.config.modules[id]!.settings);
     const ha = this.homeAssistant;
+    // Defined on each context after spreading `base`, since spreading would freeze a getter.
+    const liveTimezone = <T extends object>(ctx: T): T & { readonly timezone: string } =>
+      Object.defineProperty(ctx, 'timezone', { get: () => this.config.general.timezone, enumerable: true }) as T & {
+        readonly timezone: string;
+      };
 
     const base = {
       id,
@@ -399,19 +407,21 @@ export class Dashboard {
         getTimeZone: () => ha.getTimeZone(running.abort.signal),
       },
       log,
-    } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance' | 'assets'>;
+    } satisfies Omit<ModuleContext<SettingValues>, 'publish' | 'setImportance' | 'assets' | 'timezone'>;
 
     try {
       let cleanup;
       if (def.background) {
-        cleanup = await def.start({
-          ...base,
-          setError: (message) => {
-            if (alive()) this.setError(id, message);
-          },
-        });
+        cleanup = await def.start(
+          liveTimezone({
+            ...base,
+            setError: (message: string | null) => {
+              if (alive()) this.setError(id, message);
+            },
+          }),
+        );
       } else {
-        const ctx: ModuleContext<SettingValues> = {
+        const ctx: ModuleContext<SettingValues> = liveTimezone<Omit<ModuleContext<SettingValues>, 'timezone'>>({
           ...base,
           publish: (data) => {
             if (!alive()) return;
@@ -439,7 +449,7 @@ export class Dashboard {
               this.assets.get(id)?.delete(name);
             },
           },
-        };
+        });
         cleanup = await def.start(ctx);
       }
       if (typeof cleanup === 'function') running.cleanups.push(cleanup);

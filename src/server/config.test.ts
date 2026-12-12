@@ -48,6 +48,15 @@ describe('validateConfig', () => {
     expect(() => validateConfig(config({}, { cols: 0, rows: 9 }), modules)).toThrow(/Columns/);
     expect(() => validateConfig(config({}, { cols: 16, rows: 2.5 }), modules)).toThrow(/Rows/);
   });
+
+  it('defaults the timezone to Adelaide and rejects unknown ones', () => {
+    const cfg = config({});
+    expect(cfg.general.timezone).toBe('Australia/Adelaide');
+    cfg.general.timezone = 'Mars/Olympus_Mons';
+    expect(() => validateConfig(cfg, modules)).toThrow(/Unknown timezone/);
+    cfg.general.timezone = '';
+    expect(() => validateConfig(cfg, modules)).toThrow(/Unknown timezone/);
+  });
 });
 
 describe('renamed modules', () => {

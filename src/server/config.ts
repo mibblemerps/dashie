@@ -18,6 +18,8 @@ export interface DashieConfig {
   general: {
     theme: string;
     grid: GridSize;
+    /** IANA timezone name, used by modules that need the local date or time. */
+    timezone: string;
     /** scrypt hash, or null for no password. */
     passwordHash: string | null;
     /** Shared by every module that reads from Home Assistant. */
@@ -27,6 +29,17 @@ export interface DashieConfig {
 }
 
 export const GRID_LIMITS = { min: 1, max: 48 };
+export const DEFAULT_TIMEZONE = 'Australia/Adelaide';
+
+export function isValidTimezone(timezone: string): boolean {
+  if (!timezone) return false;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** The user's size if set, otherwise the module default. */
 export function effectiveSize(mod: DisplayModule<any>, cfg: ModuleConfig | undefined): ModuleSize {
@@ -51,6 +64,7 @@ export function defaultConfig(): DashieConfig {
     general: {
       theme: 'default',
       grid: { cols: 16, rows: 9 },
+      timezone: DEFAULT_TIMEZONE,
       passwordHash: null,
       homeAssistant: { url: '', token: null },
     },
@@ -96,6 +110,10 @@ export function validateConfig(config: DashieConfig, modules: ServerModule<any>[
     if (!Number.isInteger(value) || value < GRID_LIMITS.min || value > GRID_LIMITS.max) {
       throw new ValidationError(`${name} must be a whole number from ${GRID_LIMITS.min} to ${GRID_LIMITS.max}`);
     }
+  }
+
+  if (!isValidTimezone(config.general.timezone)) {
+    throw new ValidationError(`Unknown timezone "${config.general.timezone}". Use an IANA name such as ${DEFAULT_TIMEZONE}.`);
   }
 
   try {

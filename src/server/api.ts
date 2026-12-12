@@ -72,6 +72,7 @@ export function createApi(dashboard: Dashboard): express.Router {
     await dashboard.updateGeneral({
       ...(body.theme !== undefined ? { theme: String(body.theme) } : {}),
       ...(body.grid !== undefined ? { grid: body.grid } : {}),
+      ...(body.timezone !== undefined ? { timezone: String(body.timezone).trim() } : {}),
       ...(body.homeAssistant !== undefined ? { homeAssistant: haUpdate(body.homeAssistant) } : {}),
     });
     res.json(await dashboard.settingsState());
