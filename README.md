@@ -187,6 +187,12 @@ Requests are cancelled when the module stops and time out after 10s. Errors are 
 messages written for the user (bad token, unknown entity, can't connect), so they can go straight on screen.
 Changing the connection doesn't restart modules, because the client reads the saved settings on every request.
 
+A module can also define `validateSettings(settings, { signal, cacheDir, log })`, for problems the settings
+schema can't express (say, a place name that doesn't exist). It runs when settings are saved or the module is
+enabled. Return a message to reject the save (the user sees it straight away), or `null` to accept. Throwing,
+or taking more than 15s, means "couldn't check": it's logged and the save goes ahead, so being offline never
+blocks saving.
+
 `ctx.cacheDir` is a directory (`data/cache/<id>/`) where a module can keep files across restarts, e.g. the result
 of an expensive download. It may not exist yet, so create it before writing.
 

@@ -85,8 +85,12 @@ function clearSecret(id: string) {
   void props.onUpdate({ settings: { [id]: '' } }, 'Cleared');
 }
 
-function setEnabled(enabled: boolean) {
-  void props.onUpdate({ enabled }, `${props.module.name} ${enabled ? 'enabled' : 'disabled'}`);
+async function setEnabled(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const enabled = input.checked;
+  const ok = await props.onUpdate({ enabled }, `${props.module.name} ${enabled ? 'enabled' : 'disabled'}`);
+  // A rejected change leaves the prop as it was, so Vue won't reset the checkbox for us.
+  if (!ok) input.checked = props.module.enabled;
 }
 </script>
 
@@ -113,7 +117,7 @@ function setEnabled(enabled: boolean) {
           <input
             type="checkbox"
             :checked="module.enabled"
-            @change="setEnabled(($event.target as HTMLInputElement).checked)"
+            @change="setEnabled"
           />
           <span class="switch-track" aria-hidden="true"></span>
           <span class="sr-only">Enabled</span>

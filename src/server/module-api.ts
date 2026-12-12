@@ -74,16 +74,32 @@ interface BaseContext<S extends Record<keyof S, SettingValue>> {
   };
 }
 
-interface ModuleBase {
+interface ModuleBase<S extends Record<keyof S, SettingValue>> {
   /** Unique ID. Must match the client module's ID, if there is one. */
   id: string;
   name: string;
   description: string;
   settings: SettingDefinition[];
+  /**
+   * Optional check that runs when settings are saved (and when the module is enabled),
+   * for problems the schema can't express, like a place name that doesn't exist.
+   * Return a message to reject the save (shown to the user), or null to accept it.
+   * Throwing means "couldn't check" (e.g. offline): it's logged and the save goes ahead.
+   * Times out after 15s, which also counts as "couldn't check".
+   */
+  validateSettings?(settings: S, ctx: SettingsCheckContext): string | null | Promise<string | null>;
+}
+
+export interface SettingsCheckContext {
+  /** Aborted if the check times out. */
+  readonly signal: AbortSignal;
+  /** Same directory as the module's `ctx.cacheDir`. */
+  readonly cacheDir: string;
+  log: BaseContext<SettingValues>['log'];
 }
 
 /** A module with a cell on the dashboard and a front-end half in registry.client.ts. */
-export interface DisplayModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase {
+export interface DisplayModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase<S> {
   background?: false;
   /** Default size on the grid, in cells. Users can resize within minSize/maxSize. */
   size: ModuleSize;
@@ -101,7 +117,7 @@ export interface DisplayModule<S extends Record<keyof S, SettingValue> = Setting
  * A module with no UI that only runs on the server, e.g. one that watches a feed
  * and raises alerts. It has no client half and never appears in the layout.
  */
-export interface BackgroundModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase {
+export interface BackgroundModule<S extends Record<keyof S, SettingValue> = SettingValues> extends ModuleBase<S> {
   background: true;
   /** Called when the module starts. May return a cleanup function. */
   start(ctx: BackgroundModuleContext<S>): ModuleStartResult;

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Writable } from 'node:stream';
 import { Client } from 'basic-ftp';
 import { defineBackgroundModule } from '../../server/module-api.js';
@@ -9,6 +9,7 @@ import {
   areasContaining,
   FTP_HOST,
   findPlace,
+  type Place,
   PLACES_FILE,
   readPlaces,
   SPATIAL_DIR,
@@ -94,7 +95,48 @@ interface ActiveWarning {
   signature: string;
 }
 
+interface PlacesCache {
+  fetchedAt: number;
+  places: Place[];
+}
+
+async function readJson<T>(path: string): Promise<T | null> {
+  return readFile(path, 'utf8')
+    .then((raw) => JSON.parse(raw) as T)
+    .catch(() => null);
+}
+
+/** Best effort: a failed cache write only costs a re-download later. */
+async function writeJson(path: string, value: unknown, log: { warn(...args: unknown[]): void }): Promise<void> {
+  try {
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, JSON.stringify(value, null, 2));
+  } catch (err) {
+    log.warn(`couldn't write ${path}:`, err);
+  }
+}
+
 export function createBomAlerts(openSource: OpenSource) {
+  /** BOM's forecast locations, from the disk cache or the FTP server. */
+  const loadPlaces = async (
+    cacheDir: string,
+    signal: AbortSignal,
+    log: { warn(...args: unknown[]): void },
+  ): Promise<Place[]> => {
+    const path = join(cacheDir, 'places.json');
+    const cached = await readJson<PlacesCache>(path);
+    if (cached && Date.now() - cached.fetchedAt < AREA_CACHE_MS) return cached.places;
+    const source = await openSource(signal);
+    let places: Place[];
+    try {
+      places = readPlaces(await source.get(`${SPATIAL_DIR}/${PLACES_FILE}.dbf`));
+    } finally {
+      source.close();
+    }
+    await writeJson(path, { fetchedAt: Date.now(), places } satisfies PlacesCache, log);
+    return places;
+  };
+
   return defineBackgroundModule<BomAlertsSettings>({
     id: 'bom-alerts',
     name: 'BOM weather warnings',
@@ -134,6 +176,21 @@ export function createBomAlerts(openSource: OpenSource) {
       },
       { id: 'refreshMinutes', name: 'Check every (minutes)', type: 'number', default: 5, min: 1, max: 60 },
     ],
+    async validateSettings(settings, { signal, cacheDir, log }) {
+      if ((settings.latitude === null) !== (settings.longitude === null)) {
+        return 'Set both latitude and longitude, or neither.';
+      }
+      if (settings.latitude !== null) return null;
+      const query = settings.location.trim();
+      if (!query) return 'Set a town, or a latitude and longitude.';
+      const places = await loadPlaces(cacheDir, signal, log); // throws if BOM is unreachable: save anyway
+      try {
+        findPlace(places, query);
+        return null;
+      } catch (err) {
+        return err instanceof Error ? err.message : String(err);
+      }
+    },
     start(ctx) {
       const { settings } = ctx;
       const lat = settings.latitude;
@@ -156,25 +213,24 @@ export function createBomAlerts(openSource: OpenSource) {
 
       /** Finds the warning areas containing the location: from the cache, or by downloading BOM's boundaries. */
       const resolveAreas = async (): Promise<Set<string>> => {
-        const cached = await readFile(cachePath, 'utf8')
-          .then((raw) => JSON.parse(raw) as AreaCache)
-          .catch(() => null);
+        const cached = await readJson<AreaCache>(cachePath);
         if (cached?.key === cacheKey && Date.now() - cached.computedAt < AREA_CACHE_MS) {
           return new Set(cached.areas.map((a) => a.code));
         }
 
-        const source = await openSource(ctx.signal);
+        let point = coords;
         let location: string;
+        if (coords) {
+          location = `${coords.lat}, ${coords.lon}`;
+        } else {
+          const place = findPlace(await loadPlaces(ctx.cacheDir, ctx.signal, ctx.log), query);
+          point = { lat: place.lat, lon: place.lon };
+          location = `${place.name} ${place.state}`;
+        }
+
+        const source = await openSource(ctx.signal);
         const found: Area[] = [];
         try {
-          let point = coords;
-          if (coords) {
-            location = `${coords.lat}, ${coords.lon}`;
-          } else {
-            const place = findPlace(readPlaces(await source.get(`${SPATIAL_DIR}/${PLACES_FILE}.dbf`)), query);
-            point = { lat: place.lat, lon: place.lon };
-            location = `${place.name} ${place.state}`;
-          }
           ctx.log.info(`finding BOM warning areas for ${location} (downloads ~90 MB of boundaries, then cached)`);
           for (const layer of AREA_LAYERS) {
             const shp = await source.get(`${SPATIAL_DIR}/${layer}.shp`);
@@ -186,13 +242,7 @@ export function createBomAlerts(openSource: OpenSource) {
         }
         if (found.length === 0) throw new Error(`${location} isn't inside any BOM warning area. Is it in Australia?`);
         ctx.log.info(`watching ${found.map((a) => `${a.name} (${a.code})`).join(', ')}`);
-        try {
-          await mkdir(ctx.cacheDir, { recursive: true });
-          const cache: AreaCache = { key: cacheKey, computedAt: Date.now(), location, areas: found };
-          await writeFile(cachePath, JSON.stringify(cache, null, 2));
-        } catch (err) {
-          ctx.log.warn("couldn't cache warning areas:", err);
-        }
+        await writeJson(cachePath, { key: cacheKey, computedAt: Date.now(), location, areas: found } satisfies AreaCache, ctx.log);
         return new Set(found.map((a) => a.code));
       };
 

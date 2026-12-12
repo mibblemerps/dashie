@@ -372,6 +372,43 @@ describe('BOM alerts module', () => {
     expect(t.errors.at(-1)).toMatch(/isn't inside any BOM warning area/);
   });
 
+  describe('settings check', () => {
+    const check = async (settings: Record<string, unknown>, failing = false) => {
+      const t = await setup();
+      t.setFailing(failing);
+      const base = { location: '', latitude: null, longitude: null, refreshMinutes: 5 };
+      return t.module.validateSettings!({ ...base, ...settings } as never, {
+        signal: new AbortController().signal,
+        cacheDir: t.ctx.cacheDir,
+        log: t.ctx.log,
+      });
+    };
+
+    it('accepts coordinates or a known town', async () => {
+      expect(await check({ latitude: -27.5, longitude: 153 })).toBeNull();
+      expect(await check({ location: 'brisbane' })).toBeNull();
+    });
+
+    it('rejects missing, half-set or unknown locations', async () => {
+      expect(await check({})).toMatch(/Set a town/);
+      expect(await check({ latitude: -27.5 })).toMatch(/both latitude and longitude/);
+      expect(await check({ location: 'Bris' })).toMatch(/Did you mean Brisbane QLD/);
+    });
+
+    it("throws (so the save goes ahead) when BOM can't be reached", async () => {
+      await expect(check({ location: 'Brisbane' }, true)).rejects.toThrow(/ETIMEDOUT/);
+    });
+
+    it('caches the town list', async () => {
+      const t = await setup();
+      const opts = { signal: new AbortController().signal, cacheDir: t.ctx.cacheDir, log: t.ctx.log };
+      const settings = { location: 'Brisbane', latitude: null, longitude: null, refreshMinutes: 5 };
+      await t.module.validateSettings!(settings, opts);
+      t.setFailing(true);
+      expect(await t.module.validateSettings!(settings, opts)).toBeNull();
+    });
+  });
+
   it('refuses to start without a location', async () => {
     const t = await setup({ latitude: null, longitude: null, location: '' });
     expect(() => t.module.start(t.ctx)).toThrow(/Set a town/);

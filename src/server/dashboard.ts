@@ -235,6 +235,7 @@ export class Dashboard {
       }
 
       validateConfig(next, [...this.modules.values()]);
+      if (settingsChanged || (!before.enabled && cfg.enabled)) await this.checkSettings(def, cfg.settings);
       await this.commit(next);
 
       if (before.enabled && !cfg.enabled) {
@@ -248,6 +249,35 @@ export class Dashboard {
       }
       this.relayout();
     });
+  }
+
+  /** Runs the module's own settings check, if it has one. Throws a ValidationError to reject the save. */
+  private async checkSettings(def: ServerModule<any>, stored: SettingValues): Promise<void> {
+    if (!def.validateSettings) return;
+    const log = prefixedLogger(def.id);
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        reject(new Error(`timed out after ${SETTINGS_CHECK_TIMEOUT_MS / 1000}s`));
+      }, SETTINGS_CHECK_TIMEOUT_MS);
+    });
+    let problem: string | null;
+    try {
+      const check = def.validateSettings(resolveSettings(def.settings, stored), {
+        signal: abort.signal,
+        cacheDir: join(this.cacheDir, def.id),
+        log,
+      });
+      problem = await Promise.race([check, timeout]);
+    } catch (err) {
+      log.warn("couldn't check settings, saving anyway:", err instanceof Error ? err.message : err);
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (problem) throw new ValidationError(problem);
   }
 
   private moduleInfo(def: ServerModule<any>): ModuleInfo {
@@ -420,6 +450,8 @@ export class Dashboard {
     this.broadcast({ type: 'layout', layout: next });
   }
 }
+
+const SETTINGS_CHECK_TIMEOUT_MS = 15_000;
 
 function clampImportance(value: number): number {
   if (!Number.isFinite(value)) return 0;
