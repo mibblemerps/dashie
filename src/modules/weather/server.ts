@@ -12,6 +12,7 @@ interface WeatherSettings {
   latitude: number | null;
   longitude: number | null;
   units: string;
+  temperatureDecimal: boolean;
   refreshMinutes: number;
   stationTemperature: string;
   stationHumidity: string;
@@ -107,6 +108,14 @@ export default defineModule<WeatherSettings>({
         { value: 'metric', label: 'Metric (°C, km/h)' },
         { value: 'imperial', label: 'Imperial (°F, mph)' },
       ],
+    },
+    {
+      id: 'temperatureDecimal',
+      category: 'Forecast',
+      name: 'Show temperature to one decimal place',
+      type: 'bool',
+      default: false,
+      hint: 'Applies to the current and feels-like temperatures. Forecast highs and lows stay whole numbers.',
     },
     {
       id: 'refreshMinutes',
@@ -229,7 +238,7 @@ export default defineModule<WeatherSettings>({
         const res = await fetch(url, { signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(20_000)]) });
         if (!res.ok) throw new Error(`Open-Meteo returned HTTP ${res.status}`);
         const body = (await res.json()) as OpenMeteoResponse;
-        last = toReport(body, location, units);
+        last = toReport(body, location, units, settings.temperatureDecimal);
         lastError = undefined;
       } catch (err) {
         if (ctx.signal.aborted) return;
@@ -340,11 +349,17 @@ function createStation(ctx: ModuleContext<WeatherSettings>, units: Units) {
   };
 }
 
-function toReport(body: OpenMeteoResponse, location: string, units: 'metric' | 'imperial'): WeatherReport {
+function toReport(
+  body: OpenMeteoResponse,
+  location: string,
+  units: 'metric' | 'imperial',
+  temperatureDecimal: boolean,
+): WeatherReport {
   const { current, daily } = body;
   return {
     location,
     units,
+    temperatureDecimal,
     current: {
       temperature: current.temperature_2m,
       feelsLike: current.apparent_temperature,

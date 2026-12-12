@@ -75,6 +75,7 @@ async function startWeather(settings: Record<string, unknown>, states: Record<st
       latitude: -34.9,
       longitude: 138.6,
       units: 'metric',
+      temperatureDecimal: false,
       refreshMinutes: 15,
       stationTemperature: '',
       stationHumidity: '',

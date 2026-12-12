@@ -1,6 +1,8 @@
 export interface WeatherReport {
   location: string;
   units: 'metric' | 'imperial';
+  /** Show current temperatures to one decimal place instead of rounding. */
+  temperatureDecimal: boolean;
   current: {
     temperature: number;
     feelsLike: number;

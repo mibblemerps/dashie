@@ -30,6 +30,7 @@ function render(data: WeatherData): HTMLElement[] {
   const tempUnit = data.units === 'imperial' ? '°F' : '°C';
   const windUnit = data.units === 'imperial' ? 'mph' : 'km/h';
   const c = data.current;
+  const temp = (t: number) => (data.temperatureDecimal ? t.toFixed(1) : String(Math.round(t)));
   const now = describeWeather(c.code, c.isDay);
 
   const header = moduleHeader(data.location, now.icon);
@@ -53,10 +54,10 @@ function render(data: WeatherData): HTMLElement[] {
 
   const current = h('div', 'weather-current');
   current.append(
-    h('div', 'weather-temp text-xl', `${Math.round(data.current.temperature)}°`),
+    h('div', 'weather-temp text-xl', `${temp(c.temperature)}°`),
     detailList([
       now.label,
-      `Feels ${Math.round(c.feelsLike)}${tempUnit} · ${Math.round(c.humidity)}% humidity`,
+      `Feels ${temp(c.feelsLike)}${tempUnit} · ${Math.round(c.humidity)}% humidity`,
       windText(c.windSpeed, c.windGust, windUnit),
       // UV and rain share a line, which is left out at night when it's dry.
       joinParts([uvParts(c.uvIndex, c.isDay), rainText(c.rainRate, data.units)]),
