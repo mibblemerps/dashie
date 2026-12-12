@@ -6,7 +6,7 @@ services:
     container_name: dashie
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "80:3000" # dashboard at http://<server>/
     volumes:
       # Settings, layout and password hash. Must be writable by UID 1000 (the container's "node" user).
       - ./data:/app/data

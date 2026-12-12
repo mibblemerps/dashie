@@ -65,7 +65,7 @@ cp deploy/server/compose.yaml /opt/dashie/compose.yaml
 cd /opt/dashie && docker compose up -d
 ```
 
-It runs Dashie from the published image plus Watchtower, which checks for a new image every 5 minutes, restarts
+It serves Dashie on port 80 (`http://<server>/`), from the published image, plus Watchtower, which checks for a new image every 5 minutes, restarts
 Dashie on it and deletes the old image. Watchtower only touches containers labelled
 `com.centurylinklabs.watchtower.enable=true`, so other containers on the server are left alone.
 
@@ -80,7 +80,7 @@ or a copy of the code beyond `deploy/kiosk.sh`.
    `~/.config/labwc/autostart`:
 
    ```sh
-   /home/pi/kiosk.sh http://<server>:3000/ &
+   /home/pi/kiosk.sh http://<server>:3000/ &   # or http://<server>/ with deploy/server/compose.yaml
    ```
 
    On older Wayfire-based images, put `kiosk = /home/pi/kiosk.sh http://<server>:3000/` under `[autostart]` in
