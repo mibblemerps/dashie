@@ -71,12 +71,14 @@ Dashie on it and deletes the old image. Watchtower only touches containers label
 
 ### On the Raspberry Pi
 
-The Pi only needs Chromium (and `curl`, both preinstalled on Raspberry Pi OS desktop). It doesn't need Node
-or a copy of the code beyond `deploy/kiosk.sh`.
+The Pi only needs Chromium (and `curl`, both preinstalled on Raspberry Pi OS desktop) and an emoji font. It
+doesn't need Node or a copy of the code beyond `deploy/kiosk.sh`.
 
-1. If the Pi used to run the server itself, stop it: `sudo systemctl disable --now dashie`.
-2. Copy `deploy/kiosk.sh` to the Pi, e.g. `~/kiosk.sh`, and `chmod +x` it.
-3. Start it when the desktop starts. On Raspberry Pi OS Bookworm or later (labwc), add this line to
+1. Install the emoji font: `sudo apt install fonts-noto-color-emoji`. Without it, module icons are missing or
+   black and white.
+2. If the Pi used to run the server itself, stop it: `sudo systemctl disable --now dashie`.
+3. Copy `deploy/kiosk.sh` to the Pi, e.g. `~/kiosk.sh`, and `chmod +x` it.
+4. Start it when the desktop starts. On Raspberry Pi OS Bookworm or later (labwc), add this line to
    `~/.config/labwc/autostart`:
 
    ```sh

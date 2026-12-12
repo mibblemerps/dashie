@@ -34,7 +34,7 @@
   --dashie-highlight-bg: #2a2412;
   --dashie-highlight-border: #f2b84b;
 
-  /* Both fonts are bundled with the client (src/client/fonts.ts). */
+  /* Noto Sans is bundled with the client (src/client/fonts.ts); emoji use the system font. */
   --dashie-font: 'Noto Sans Variable', 'Noto Color Emoji', system-ui, sans-serif;
   --dashie-radius: 14px;
   --dashie-radius-sm: 8px;
