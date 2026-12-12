@@ -11,6 +11,7 @@ interface PagerSettings {
   includeAircraft: boolean;
   showVehicles: boolean;
   showAircraft: boolean;
+  showPaged: boolean;
   windowMinutes: number;
   maxShown: number;
   refreshSeconds: number;
@@ -77,6 +78,14 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
         type: 'bool',
         default: true,
         hint: 'Bombers, Helitaks and other aircraft sent to a fire, matched to the incident by its suburb.',
+      },
+      {
+        id: 'showPaged',
+        category: 'Pages',
+        name: 'Show who was paged',
+        type: 'bool',
+        default: false,
+        hint: 'The brigades, stations and groups each page went to.',
       },
       {
         id: 'includeAircraft',
@@ -177,6 +186,7 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
           summary,
           showVehicles: settings.showVehicles,
           showAircraft: settings.showAircraft,
+          showPaged: settings.showPaged,
           ...(error ? { error } : {}),
         } satisfies PagerData);
         alerts.sync(big);

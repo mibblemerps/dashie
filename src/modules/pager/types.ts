@@ -42,6 +42,8 @@ export type PagerData =
       items: PagerRow[];
       showVehicles: boolean;
       showAircraft: boolean;
+      /** Show the brigades and stations each incident was paged to. */
+      showPaged: boolean;
       /** Matching items, including any not shown. */
       total: number;
       /** e.g. "Last 60 min · Adelaide · biggest first". */

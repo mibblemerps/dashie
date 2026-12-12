@@ -45,14 +45,14 @@ function renderData(data: PagerData): HTMLElement[] {
     body.append(h('div', 'module-message muted', 'No pages'));
   } else {
     const list = h('ul', 'list pager-list');
-    list.append(...data.items.map((it) => renderRow(it, data.showVehicles, data.showAircraft)));
+    list.append(...data.items.map((it) => renderRow(it, data.showVehicles, data.showAircraft, data.showPaged)));
     body.append(list);
     if (data.total > data.items.length) body.append(h('div', 'text-sm muted', `+${data.total - data.items.length} more`));
   }
   return [header, body];
 }
 
-function renderRow(it: PagerRow, showVehicles: boolean, showAircraft: boolean): HTMLElement {
+function renderRow(it: PagerRow, showVehicles: boolean, showAircraft: boolean, showPaged: boolean): HTMLElement {
   const item = h('li', `list-item pager-item${it.highlight ? ' highlight' : ''}`);
 
   const top = h('div', 'pager-top');
@@ -68,7 +68,7 @@ function renderRow(it: PagerRow, showVehicles: boolean, showAircraft: boolean): 
   item.append(top);
 
   const extra = [it.detail, ...it.notes].filter(Boolean);
-  if (it.kind !== 'info' && it.kind !== 'air' && it.sources.length) extra.push(`Paged: ${it.sources.join(', ')}`);
+  if (showPaged && it.kind !== 'info' && it.kind !== 'air' && it.sources.length) extra.push(`Paged: ${it.sources.join(', ')}`);
   if (extra.length) item.append(h('div', 'pager-detail text-sm muted', extra.join(' · ')));
 
   // An unmatched aircraft row is all about its aircraft, so it always shows them.
