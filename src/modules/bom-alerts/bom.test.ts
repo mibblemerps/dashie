@@ -393,6 +393,8 @@ describe('BOM alerts module', () => {
       expect(await check({})).toMatch(/Set a town/);
       expect(await check({ latitude: -27.5 })).toMatch(/both latitude and longitude/);
       expect(await check({ location: 'Bris' })).toMatch(/Did you mean Brisbane QLD/);
+      // Even though coordinates take priority, a bad town is still caught.
+      expect(await check({ latitude: -27.5, longitude: 153, location: 'zzzz' })).toMatch(/isn't one of BOM's/);
     });
 
     it("throws (so the save goes ahead) when BOM can't be reached", async () => {

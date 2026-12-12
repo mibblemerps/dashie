@@ -150,7 +150,7 @@ export function createBomAlerts(openSource: OpenSource) {
         type: 'string',
         default: '',
         placeholder: 'e.g. Scottsdale TAS',
-        hint: "One of BOM's ~1,500 forecast locations. Add the state if the name is ambiguous. For a suburb or an exact spot, set latitude and longitude instead (they take priority).",
+        hint: "One of BOM's ~1,500 forecast locations. Add the state if the name is ambiguous. For a suburb or an exact spot, set latitude and longitude instead. If both are set, the coordinates are used.",
       },
       {
         id: 'latitude',
@@ -180,9 +180,9 @@ export function createBomAlerts(openSource: OpenSource) {
       if ((settings.latitude === null) !== (settings.longitude === null)) {
         return 'Set both latitude and longitude, or neither.';
       }
-      if (settings.latitude !== null) return null;
+      // A town is checked even when coordinates (which take priority) are set, so it's never silently wrong.
       const query = settings.location.trim();
-      if (!query) return 'Set a town, or a latitude and longitude.';
+      if (!query) return settings.latitude === null ? 'Set a town, or a latitude and longitude.' : null;
       const places = await loadPlaces(cacheDir, signal, log); // throws if BOM is unreachable: save anyway
       try {
         findPlace(places, query);
