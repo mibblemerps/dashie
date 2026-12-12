@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classify, filterItems, isVehicle, mergePages, parseAdelaideTime, parseAircraft, parseRows, type RawPage, sortItems } from './feed.js';
-import { isActive, parseIncidents } from './incidents.js';
+import { findIncident, isActive, parseIncidents } from './incidents.js';
 import type { PagerKind } from './types.js';
 
 const row = (date: string, message: string, name: string) =>
@@ -33,6 +33,10 @@ const FEED = [
 ].join('');
 
 const pages = parseRows(FEED);
+
+/** A re-page of an incident reported the day before, sharing INC0164 with the crash above. */
+const EBA =
+  'MFS: *CFSRES INC0164 12/12/26 08:45 RESPOND GRASS FIRE, ALARM LEVEL: 4, :BETWEEN EBA AND MOUNT MARY THIELE HWY EBA,MAP:RLMM 239 6628,TG 205, ==FIRE BURNING IN SCRUB NORTH OF THIELE HWY, 100M SQ, MOVING NORTH :EBA34 :';
 const items = mergePages(pages);
 const byId = (id: string) => items.find((it) => it.id === id)!;
 const ALL = new Set<PagerKind>(['fire', 'air', 'ses', 'saas', 'info']);
@@ -108,6 +112,31 @@ describe('merging', () => {
     expect(inc.firstTime).toBe(parseAdelaideTime('12-12-26 18:09:11'));
     expect(inc.time).toBe(parseAdelaideTime('12-12-26 18:16:40'));
     expect(items.filter((it) => it.id.startsWith('fire-164'))).toHaveLength(1);
+  });
+
+  it('keeps incidents that share a number and date apart', () => {
+    // Yesterday's Eba fire re-paged this morning, and tonight's crash given the same number.
+    const merged = mergePages([
+      { time: parseAdelaideTime('12-12-26 08:45:29')!, source: 'CFS Eba Response', text: EBA },
+      ...pages.filter((p) => /INC0?164/.test(p.text)),
+    ]);
+    const eba = merged.find((it) => it.id === 'fire-164-12/12/26')!;
+    const crash = merged.find((it) => it.id === 'fire-164-12/12/26#2')!;
+    expect(eba).toMatchObject({ title: 'GRASS FIRE', level: 4, inc: '164' });
+    expect(crash).toMatchObject({ title: 'ROAD CRASH RESCUE', level: 1, inc: '164' });
+    // A follow-up goes to the latest incident with its number.
+    expect(crash.notes).toEqual(['LOCATION POSSIBLY FURTHER NTH AT PT WAKEFIELD RD BRIDGE']);
+    expect(eba.notes).toEqual([]);
+  });
+
+  it('keeps an incident together when a corrected address moves its grid square', () => {
+    const t = parseAdelaideTime('12-12-26 16:25:06')!;
+    const merged = mergePages([
+      { time: t, source: 'MFS Murray Bridge', text: 'MFS: *CFSRES INC0130 12/12/26 16:24 RESPOND STRUCTURE FIRE, ALARM LEVEL: 1, :RECYCLING DEPOT THOMAS ST MURRAY BRIDGE,MAP:ADL 349 N8,TG 1, == SMOKE :MBR34 :' },
+      { time: t + 600_000, source: 'MFS Murray Bridge', text: 'MFS: *CFSRES INC0130 12/12/26 16:34 RESPOND STRUCTURE FIRE, ALARM LEVEL: 2, : RECYCLING CENTRE 55 THOMAS ST MURRAY BRIDGE,MAP:ADL 349 N7,TG 1, == SMOKE :MBR34 :' },
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ level: 2, location: 'RECYCLING CENTRE 55 THOMAS ST MURRAY BRIDGE' });
   });
 
   it('merges SAAS pages for the same job', () => {
@@ -228,6 +257,7 @@ describe('CFS incidents feed', () => {
     },
     {
       id: 'F2612120084',
+      location: { name: 'YORKETOWN' },
       incident: { status: 'Contained' },
       resources: { ground: '15', aircraft: 2 },
       messages: [
@@ -235,31 +265,40 @@ describe('CFS incidents feed', () => {
         { title: 'Advice - Yorketown', is_warning: true },
       ],
     },
-    { id: 'F2612110164', incident: { status: 'Safe' }, resources: { ground: 0, aircraft: 0 } },
-    { id: 'nonsense', incident: { status: 'Going' } },
+    { id: 'F2612110164', location: { name: 'EBA' }, incident: { status: 'Going' }, resources: { ground: 6, aircraft: 0 } },
+    { id: 'nonsense', location: { name: 'X' }, incident: { status: 'Going' } },
     { id: 'F2612120001' },
   ];
-  const statuses = parseIncidents(FEED);
+  const feed = parseIncidents(FEED);
+  const t = parseAdelaideTime('12-12-26 18:00:00')!;
+  const merged = mergePages([
+    { time: t, source: 'MFS Salisbury 329', text: pages[9]!.text }, // INC0127 Wingfield
+    { time: t, source: 'CFS Eba Response', text: EBA },
+    { time: t, source: 'MFS Salisbury 321', text: pages[4]!.text }, // INC0164 Waterloo Corner
+  ]);
+  const find = (location: string) => findIncident(feed, merged.find((it) => it.location.endsWith(location))!);
 
-  it('keys incidents by the id mergePages gives the same incident', () => {
-    expect([...statuses.keys()]).toEqual(['fire-127-12/12/26', 'fire-84-12/12/26', 'fire-164-11/12/26']);
-    // INC0164 from the pages above has the same shape of id.
-    expect(byId('fire-164-12/12/26').kind).toBe('fire');
+  it('reads incident numbers, suburbs, status, resources and warnings', () => {
+    expect(feed.map((f) => [f.inc, f.suburb])).toEqual([['127', 'WINGFIELD'], ['84', 'YORKETOWN'], ['164', 'EBA']]);
+    expect(feed[1]!.status).toEqual({ status: 'Contained', ground: 15, aircraft: 2, warnings: ['Advice - Yorketown'] });
   });
 
-  it('reads status, resources and warnings', () => {
-    expect(statuses.get('fire-127-12/12/26')).toEqual({ status: 'Going', ground: 4, aircraft: 0, warnings: [] });
-    expect(statuses.get('fire-84-12/12/26')).toEqual({ status: 'Contained', ground: 15, aircraft: 2, warnings: ['Advice - Yorketown'] });
+  it('matches on incident number and suburb, whatever the date', () => {
+    expect(find('WINGFIELD')).toEqual({ status: 'Going', ground: 4, aircraft: 0, warnings: [] });
+    // Re-paged today, but reported yesterday.
+    expect(find('THIELE HWY EBA')?.status).toBe('Going');
+    // Same number as the Eba fire, different suburb.
+    expect(find('WATERLOO CORNER')).toBeNull();
   });
 
   it('counts Going and Contained as still active', () => {
-    expect(isActive(statuses.get('fire-127-12/12/26')!)).toBe(true);
-    expect(isActive(statuses.get('fire-84-12/12/26')!)).toBe(true);
-    expect(isActive(statuses.get('fire-164-11/12/26')!)).toBe(false);
+    expect(isActive(feed[0]!.status)).toBe(true);
+    expect(isActive(feed[1]!.status)).toBe(true);
     expect(isActive({ status: 'Controlled', ground: 0, aircraft: 0, warnings: [] })).toBe(false);
+    expect(isActive({ status: 'Safe', ground: 0, aircraft: 0, warnings: [] })).toBe(false);
   });
 
   it('ignores anything that is not a list', () => {
-    expect(parseIncidents({ error: 'unavailable' }).size).toBe(0);
+    expect(parseIncidents({ error: 'unavailable' })).toEqual([]);
   });
 });

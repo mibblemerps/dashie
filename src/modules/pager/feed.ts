@@ -338,6 +338,8 @@ function saasLocation(raw: string): { location: string; adelaide: boolean } {
 
 interface Building {
   item: PagerItem;
+  /** Map reference from the incident's pages, to tell apart incidents that share a number. */
+  map: string | null;
   sources: Set<string>;
   vehicles: Set<string>;
   aircraft: Set<string>;
@@ -365,6 +367,8 @@ export function mergePages(pages: RawPage[]): PagerItem[] {
   const releases: { c: Extract<Classified, { kind: 'aircraftReleased' }>; page: RawPage }[] = [];
   /** Latest incident key for each incident number, for follow-ups. */
   const byInc = new Map<string, string>();
+  /** Every key used for an incident number and date. */
+  const keysFor = new Map<string, string[]>();
 
   /** Gets or creates an item and records the page against it. */
   const touch = (key: string, page: RawPage, init: Partial<PagerItem> & Pick<PagerItem, 'kind' | 'title'>): Building => {
@@ -383,9 +387,10 @@ export function mergePages(pages: RawPage[]): PagerItem[] {
         adelaide: false,
         time: page.time,
         firstTime: page.time,
+        inc: null,
         ...init,
       };
-      b = { item, sources: new Set(), vehicles: new Set(), aircraft: new Set(), notes: [] };
+      b = { item, map: null, sources: new Set(), vehicles: new Set(), aircraft: new Set(), notes: [] };
       items.set(key, b);
     }
     if (page.source) b.sources.add(page.source);
@@ -400,12 +405,34 @@ export function mergePages(pages: RawPage[]): PagerItem[] {
   const infoRow = (text: string, page: RawPage, kind: 'info' | 'air' = 'info') =>
     touch(`${kind}-${hash(text)}`, page, { kind, title: text });
 
+  /**
+   * Incident numbers restart daily, and an incident from yesterday can be re-paged with today's
+   * date, so the same number and date can be two incidents. Re-pages stay on the same map page
+   * (a corrected address can move the grid square: "ADL 349 N8" → "ADL 349 N7"), so a different
+   * map page, or without maps a different location, means a different incident.
+   */
+  const incidentKey = (c: Extract<Classified, { kind: 'incident' }>): string => {
+    const base = `${c.agency}-${c.inc}-${c.date}`;
+    const keys = keysFor.get(base) ?? [];
+    const same = keys.find((key) => {
+      const b = items.get(key)!;
+      if (c.map && b.map) return mapPage(c.map) === mapPage(b.map);
+      return !c.location || !b.item.location || c.location === b.item.location;
+    });
+    if (same) return same;
+    const key = keys.length === 0 ? base : `${base}#${keys.length + 1}`;
+    keys.push(key);
+    keysFor.set(base, keys);
+    return key;
+  };
+
   for (const page of ordered) {
     const c = classify(page.text);
     switch (c.kind) {
       case 'incident': {
-        const key = `${c.agency}-${c.inc}-${c.date}`;
-        const b = touch(key, page, { kind: c.agency, title: c.type, adelaide: c.adelaide });
+        const key = incidentKey(c);
+        const b = touch(key, page, { kind: c.agency, title: c.type, adelaide: c.adelaide, inc: c.inc });
+        if (c.map) b.map ??= c.map;
         const it = b.item;
         if (c.level !== null) it.level = Math.max(it.level ?? 0, c.level);
         if (c.priority !== null) it.priority = it.priority === null ? c.priority : Math.min(it.priority, c.priority);
@@ -514,6 +541,11 @@ export function mergePages(pages: RawPage[]): PagerItem[] {
     aircraft: [...b.aircraft],
     notes: b.notes,
   }));
+}
+
+/** "ADL 349 N8" → "ADL 349": the map book and page, without the grid square. */
+function mapPage(map: string): string {
+  return map.toUpperCase().split(/\s+/).slice(0, 2).join(' ');
 }
 
 function hash(s: string): string {

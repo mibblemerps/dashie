@@ -1,7 +1,7 @@
 import { defineModule, importanceSetting, type ModuleContext } from '../../server/module-api.js';
 import { filterItems, mergePages, parseRows, type RawPage, type SortOrder, sortItems } from './feed.js';
-import { INCIDENTS_URL, isActive, parseIncidents } from './incidents.js';
-import type { IncidentStatus, PagerData, PagerItem, PagerKind, PagerRow } from './types.js';
+import { type FeedIncident, findIncident, INCIDENTS_URL, isActive, parseIncidents } from './incidents.js';
+import type { PagerData, PagerItem, PagerKind, PagerRow } from './types.js';
 
 interface PagerSettings {
   sortOrder: string;
@@ -190,8 +190,8 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
       let since = Math.floor((Date.now() - keepMs) / 1000);
       let loaded = false;
       let pagerError: string | undefined;
-      /** From the CFS incidents feed, by pager item id. */
-      let incidents = new Map<string, IncidentStatus>();
+      /** The CFS incidents feed, as last read. */
+      let incidents: FeedIncident[] = [];
       const alerts = createAlerts(ctx, settings.bigRaisesAlert, windowMs);
 
       let importance: number | null = null;
@@ -206,7 +206,7 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
       const show = () => {
         const now = Date.now();
         for (const [key, page] of pages) if (now - page.time > keepMs) pages.delete(key);
-        const statusOf = (it: PagerItem) => (settings.incidentStatus ? (incidents.get(it.id) ?? null) : null);
+        const statusOf = (it: PagerItem) => (settings.incidentStatus ? findIncident(incidents, it) : null);
         const visible = (it: PagerItem) => {
           if (now - it.time <= windowMs) return true;
           const status = keepActive ? statusOf(it) : null;

@@ -27,6 +27,8 @@ export interface PagerItem {
   time: number;
   /** First page, epoch ms. */
   firstTime: number;
+  /** MFS/CFS or SES incident number ("127", "S23"), for incidents. */
+  inc: string | null;
 }
 
 /** An MFS/CFS incident's state in the CFS public incidents feed. */
