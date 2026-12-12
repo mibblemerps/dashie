@@ -200,7 +200,7 @@ button:focus-visible {
 .module-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .module-card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .module-card-title h2 { margin: 0; }
-.module-card-actions { display: flex; gap: 8px; }
+.module-card-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .settings-form {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

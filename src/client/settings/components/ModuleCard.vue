@@ -81,23 +81,28 @@ function setEnabled(enabled: boolean) {
         <span class="pill">{{ module.size.w }}×{{ module.size.h }}</span>
         <span class="muted small">{{ status }}</span>
       </div>
-      <label class="switch" :title="module.enabled ? 'Disable' : 'Enable'">
-        <input
-          type="checkbox"
-          :checked="module.enabled"
-          @change="setEnabled(($event.target as HTMLInputElement).checked)"
-        />
-        <span class="switch-track" aria-hidden="true"></span>
-        <span class="sr-only">Enabled</span>
-      </label>
+      <div class="module-card-actions">
+        <button
+          v-if="module.settingsSchema.length"
+          type="button"
+          class="small"
+          aria-haspopup="dialog"
+          @click="openSettings"
+        >
+          Settings
+        </button>
+        <label class="switch" :title="module.enabled ? 'Disable' : 'Enable'">
+          <input
+            type="checkbox"
+            :checked="module.enabled"
+            @change="setEnabled(($event.target as HTMLInputElement).checked)"
+          />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Enabled</span>
+        </label>
+      </div>
     </header>
     <p class="muted">{{ module.description }}</p>
-
-    <div v-if="module.settingsSchema.length" class="module-card-actions">
-      <button type="button" class="small" aria-haspopup="dialog" @click="openSettings">
-        Settings ({{ module.settingsSchema.length }})
-      </button>
-    </div>
 
     <dialog
       v-if="module.settingsSchema.length"
