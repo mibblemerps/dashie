@@ -30,5 +30,6 @@ exec "$BROWSER" \
   --disable-infobars \
   --disable-session-crashed-bubble \
   --incognito \
+  --password-store=basic \
   --check-for-update-interval=31536000 \
   "$URL"
