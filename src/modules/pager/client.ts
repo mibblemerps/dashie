@@ -63,7 +63,7 @@ function renderRow(it: PagerRow, showVehicles: boolean, showAircraft: boolean, s
   top.append(
     h('span', `pager-pill pager-pill--${pill.tone}`, pill.text),
     title,
-    h('span', 'pager-time text-sm muted', formatRelativeTime(it.firstTime)),
+    h('span', 'pager-time text-sm muted', formatRelativeTime(it.time)),
   );
   item.append(top);
 
