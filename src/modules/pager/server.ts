@@ -128,7 +128,7 @@ export function createPagerModule(fetchImpl: Fetch = (...args) => fetch(...args)
         name: 'Keep incidents shown while they’re still going',
         type: 'bool',
         default: true,
-        hint: 'Going or Contained incidents stay in the list after their last page is older than the time window (up to 12 hours).',
+        hint: 'Going or Contained incidents with resources still on scene stay in the list after their last page is older than the time window (up to 12 hours).',
       },
       {
         id: 'bigLevel',

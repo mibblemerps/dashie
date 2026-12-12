@@ -54,9 +54,12 @@ export function findIncident(feed: FeedIncident[], item: PagerItem): IncidentSta
   return feed.find((f) => f.inc === item.inc && location.includes(` ${f.suburb} `))?.status ?? null;
 }
 
-/** Still being fought: Going or Contained. Controlled and Safe incidents are winding down. */
+/**
+ * Still being fought: Going or Contained, with resources still on it. Controlled and Safe incidents
+ * are winding down, and an incident is often left Going after its last crew has left.
+ */
 export function isActive(status: IncidentStatus): boolean {
-  return /^(going|contained)$/i.test(status.status);
+  return /^(going|contained)$/i.test(status.status) && status.ground + status.aircraft > 0;
 }
 
 function count(v: number | string | undefined): number {

@@ -291,9 +291,12 @@ describe('CFS incidents feed', () => {
     expect(find('WATERLOO CORNER')).toBeNull();
   });
 
-  it('counts Going and Contained as still active', () => {
+  it('counts Going and Contained with resources on scene as still active', () => {
     expect(isActive(feed[0]!.status)).toBe(true);
     expect(isActive(feed[1]!.status)).toBe(true);
+    // Left Going after the last crew went home.
+    expect(isActive({ status: 'Going', ground: 0, aircraft: 0, warnings: [] })).toBe(false);
+    expect(isActive({ status: 'Going', ground: 0, aircraft: 1, warnings: [] })).toBe(true);
     expect(isActive({ status: 'Controlled', ground: 0, aircraft: 0, warnings: [] })).toBe(false);
     expect(isActive({ status: 'Safe', ground: 0, aircraft: 0, warnings: [] })).toBe(false);
   });
