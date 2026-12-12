@@ -3,11 +3,15 @@ import { computed, ref, watch } from 'vue';
 import type { ModuleInfo, ModuleUpdate, SettingValues } from '../../../shared/types.js';
 import SettingField from './SettingField.vue';
 
-const props = defineProps<{ module: ModuleInfo }>();
-const emit = defineEmits<{ update: [update: ModuleUpdate, successMessage?: string] }>();
+const props = defineProps<{
+  module: ModuleInfo;
+  /** Bound via `@update`; declared as a prop so we can await whether the save succeeded. */
+  onUpdate: (update: ModuleUpdate, successMessage?: string) => Promise<boolean>;
+}>();
 
 const draft = ref<SettingValues>({});
-const open = ref(false);
+const dialog = ref<HTMLDialogElement | null>(null);
+const saving = ref(false);
 
 /** Secret fields start empty; only sent if the user types something. */
 function reset() {
@@ -39,12 +43,33 @@ const status = computed(() => {
   return m.importance === null ? 'Dynamic' : `Dynamic · importance ${m.importance.toFixed(2)}`;
 });
 
-function save() {
-  emit('update', { settings: changes.value }, `${props.module.name} settings saved`);
+function openSettings() {
+  reset();
+  dialog.value?.showModal();
+}
+
+function closeSettings() {
+  dialog.value?.close();
+}
+
+/** Clicks on the dialog element itself (not its contents) are on the backdrop. */
+function onDialogClick(event: MouseEvent) {
+  if (event.target === dialog.value) closeSettings();
+}
+
+async function save() {
+  saving.value = true;
+  const ok = await props.onUpdate({ settings: changes.value }, `${props.module.name} settings saved`);
+  saving.value = false;
+  if (ok) closeSettings();
 }
 
 function clearSecret(id: string) {
-  emit('update', { settings: { [id]: '' } }, 'Cleared');
+  void props.onUpdate({ settings: { [id]: '' } }, 'Cleared');
+}
+
+function setEnabled(enabled: boolean) {
+  void props.onUpdate({ enabled }, `${props.module.name} ${enabled ? 'enabled' : 'disabled'}`);
 }
 </script>
 
@@ -60,13 +85,7 @@ function clearSecret(id: string) {
         <input
           type="checkbox"
           :checked="module.enabled"
-          @change="
-            emit(
-              'update',
-              { enabled: ($event.target as HTMLInputElement).checked },
-              `${module.name} ${($event.target as HTMLInputElement).checked ? 'enabled' : 'disabled'}`,
-            )
-          "
+          @change="setEnabled(($event.target as HTMLInputElement).checked)"
         />
         <span class="switch-track" aria-hidden="true"></span>
         <span class="sr-only">Enabled</span>
@@ -74,31 +93,47 @@ function clearSecret(id: string) {
     </header>
     <p class="muted">{{ module.description }}</p>
 
-    <template v-if="module.settingsSchema.length">
-      <button class="link" :aria-expanded="open" @click="open = !open">
-        {{ open ? 'Hide settings' : 'Settings' }} ({{ module.settingsSchema.length }})
+    <div v-if="module.settingsSchema.length" class="module-card-actions">
+      <button type="button" class="small" aria-haspopup="dialog" @click="openSettings">
+        Settings ({{ module.settingsSchema.length }})
       </button>
-      <form v-if="open" class="settings-form" @submit.prevent="save">
-        <div v-for="def in module.settingsSchema" :key="def.id" class="settings-form-row">
-          <SettingField
-            v-model="draft[def.id]!"
-            :def="def"
-            :secret-set="module.secretsSet.includes(def.id)"
-          />
-          <button
-            v-if="def.type === 'string' && def.secret && module.secretsSet.includes(def.id)"
-            type="button"
-            class="link small"
-            @click="clearSecret(def.id)"
-          >
-            Clear saved value
-          </button>
+    </div>
+
+    <dialog
+      v-if="module.settingsSchema.length"
+      ref="dialog"
+      class="modal"
+      :aria-labelledby="`${module.id}-settings-title`"
+      @click="onDialogClick"
+      @close="reset"
+    >
+      <form class="modal-body" @submit.prevent="save">
+        <header class="modal-header">
+          <h2 :id="`${module.id}-settings-title`">{{ module.name }} settings</h2>
+          <button type="button" class="ghost small" aria-label="Close" @click="closeSettings">✕</button>
+        </header>
+        <div class="settings-form">
+          <div v-for="def in module.settingsSchema" :key="def.id" class="settings-form-row">
+            <SettingField
+              v-model="draft[def.id]!"
+              :def="def"
+              :secret-set="module.secretsSet.includes(def.id)"
+            />
+            <button
+              v-if="def.type === 'string' && def.secret && module.secretsSet.includes(def.id)"
+              type="button"
+              class="link small"
+              @click="clearSecret(def.id)"
+            >
+              Clear saved value
+            </button>
+          </div>
         </div>
         <div class="form-actions">
-          <button type="button" class="ghost" :disabled="!dirty" @click="reset">Discard</button>
-          <button type="submit" class="primary" :disabled="!dirty">Save</button>
+          <button type="button" class="ghost" @click="closeSettings">Cancel</button>
+          <button type="submit" class="primary" :disabled="!dirty || saving">Save</button>
         </div>
       </form>
-    </template>
+    </dialog>
   </article>
 </template>
