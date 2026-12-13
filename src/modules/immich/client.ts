@@ -4,6 +4,9 @@ import './immich.css';
 
 type OkData = Extract<ImmichData, { status: 'ok' }>;
 
+/** Matches the .immich-slide opacity transition in immich.css. */
+const FADE_MS = 1200;
+
 interface Layer {
   el: HTMLElement;
   backdrop: HTMLImageElement;
@@ -68,9 +71,17 @@ export default defineClientModule<ImmichData>({
       else back.backdrop.removeAttribute('src');
       const reveal = () => {
         if (gen !== generation || !layers || !data) return;
+        const old = layers[front]!;
         back.el.classList.add('immich-slide--active');
-        layers[front]!.el.classList.remove('immich-slide--active');
+        old.el.classList.remove('immich-slide--active');
         front = 1 - front;
+        // Once the fade-out finishes, drop the old images so their decoded bitmaps and
+        // GPU textures are released. If another slide has started, it already reused this layer.
+        setTimeout(() => {
+          if (gen !== generation) return;
+          old.photo.removeAttribute('src');
+          old.backdrop.removeAttribute('src');
+        }, FADE_MS + 300);
         if (caption) {
           const date = formatTaken(photo.takenAt);
           caption.replaceChildren(h('span', 'immich-ago', yearsAgo(photo, data.date)));
