@@ -1,0 +1,174 @@
+/*
+ * Dashie black theme.
+ *
+ * Pure black background with near-black modules, for OLED screens and dark
+ * rooms. Same structure as default.css; see that file for the list of
+ * standard classes and variables.
+ */
+
+:root {
+  --dashie-bg: #000000;
+  --dashie-surface: #0a0a0a;
+  --dashie-surface-alt: #161616;
+  --dashie-border: #1c1c1c;
+  --dashie-text: #e8e8e8;
+  --dashie-text-muted: #8a8a8a;
+  --dashie-accent: #5eb3ff;
+  --dashie-warn: #f2b84b;
+  --dashie-danger: #ff6b6b;
+  --dashie-highlight-bg: #1f1a0a;
+  --dashie-highlight-border: #f2b84b;
+
+  /* Noto Sans is bundled with the client (src/client/fonts.ts); emoji use the system font. */
+  --dashie-font: 'Noto Sans Variable', 'Noto Color Emoji', system-ui, sans-serif;
+  --dashie-radius: 14px;
+  --dashie-radius-sm: 8px;
+  --dashie-gap: 10px;
+  --dashie-gap-sm: 6px;
+  --dashie-padding: clamp(8px, 1.2vmin, 18px);
+}
+
+body.dashie {
+  background: var(--dashie-bg);
+  color: var(--dashie-text);
+  font-family: var(--dashie-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.dashie-grid {
+  gap: var(--dashie-gap);
+  padding: var(--dashie-gap);
+}
+
+/* ---- Module chrome ---- */
+
+.module {
+  background: var(--dashie-surface);
+  border: 1px solid var(--dashie-border);
+  border-radius: var(--dashie-radius);
+  padding: var(--dashie-padding);
+  gap: var(--dashie-gap-sm);
+  font-size: clamp(12px, 1.9vmin, 30px);
+  transition: border-color 0.3s, background-color 0.3s;
+}
+
+.module--highlight {
+  background: var(--dashie-highlight-bg);
+  border-color: var(--dashie-highlight-border);
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.85em;
+  color: var(--dashie-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.module-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module-icon {
+  text-transform: none;
+}
+
+.module-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+}
+
+.module-error {
+  color: var(--dashie-danger);
+}
+
+/* ---- Type & tones ---- */
+
+.text-xl { font-size: 2.6em; line-height: 1.05; }
+.text-lg { font-size: 1.5em; line-height: 1.15; }
+.text-md { font-size: 1.05em; }
+.text-sm { font-size: 0.8em; }
+
+.muted { color: var(--dashie-text-muted); }
+.accent { color: var(--dashie-accent); }
+.warn { color: var(--dashie-warn); }
+.danger { color: var(--dashie-danger); }
+
+.surface-alt { background: var(--dashie-surface-alt); }
+
+/* ---- Lists ---- */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashie-gap-sm);
+}
+
+.list-item {
+  background: var(--dashie-surface-alt);
+  border: 1px solid transparent;
+  border-radius: var(--dashie-radius-sm);
+  padding: 0.45em 0.6em;
+  font-size: 0.85em;
+}
+
+.list-item.highlight {
+  background: var(--dashie-highlight-bg);
+  border-color: var(--dashie-highlight-border);
+}
+
+.badge {
+  margin-left: auto;
+  background: var(--dashie-accent);
+  color: var(--dashie-bg);
+  border-radius: 999px;
+  padding: 0 0.55em;
+  font-size: 0.9em;
+  letter-spacing: 0;
+}
+
+/* ---- Meter ---- */
+
+.meter {
+  height: 0.35em;
+  border-radius: 999px;
+  background: var(--dashie-surface-alt);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--dashie-accent);
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+
+.meter-fill--warn { background: var(--dashie-warn); }
+.meter-fill--danger { background: var(--dashie-danger); }
+
+/* ---- Connection state ---- */
+
+/* A small, unobtrusive dot in the corner while reconnecting. */
+body.dashie--disconnected::after {
+  content: '';
+  position: fixed;
+  right: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dashie-danger);
+  opacity: 0.8;
+}
