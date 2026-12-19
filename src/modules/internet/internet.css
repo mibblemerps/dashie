@@ -1,0 +1,227 @@
+.module--internet {
+  /* Themes can override these. */
+  --internet-bar: #14b08a;
+  --internet-down: var(--dashie-accent);
+  --internet-up: #9d8cf5;
+}
+
+.module--internet .internet-stale {
+  margin-left: auto;
+}
+
+.module--internet .internet-body {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- Headline numbers ---- */
+
+.module--internet .internet-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8em;
+}
+
+.module--internet .internet-stat {
+  min-width: 0;
+}
+
+.module--internet .internet-stat-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.module--internet .internet-stat-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Sections ---- */
+
+.module--internet .internet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  min-height: 0;
+}
+
+.module--internet .internet-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+
+.module--internet .internet-caption-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module--internet .internet-week {
+  flex: 1;
+  border-top: 1px solid var(--dashie-border);
+  padding-top: 0.5em;
+}
+
+.module--internet .internet-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font-size: 0.72em;
+}
+
+.module--internet .internet-chart svg {
+  position: absolute;
+  inset: 0;
+}
+
+.module--internet .internet-bar {
+  fill: var(--internet-bar);
+  opacity: 0.8;
+}
+
+.module--internet .internet-bar--today,
+.module--internet .internet-day:hover .internet-bar {
+  opacity: 1;
+}
+
+.module--internet .internet-hit {
+  fill: transparent;
+}
+
+.module--internet .internet-grid {
+  stroke: var(--dashie-border);
+}
+
+.module--internet .internet-tick {
+  fill: var(--dashie-text-muted);
+}
+
+/* ---- Download / upload ---- */
+
+.module--internet .internet-split {
+  display: flex;
+  gap: 2px;
+  height: 1.6em;
+  border-radius: var(--dashie-radius-sm);
+  overflow: hidden;
+}
+
+.module--internet .internet-split > div {
+  flex-basis: 0;
+  min-width: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #fff;
+  font-weight: 600;
+}
+
+.module--internet .internet-split-down {
+  background: var(--internet-down);
+}
+
+.module--internet .internet-split-up {
+  background: var(--internet-up);
+}
+
+.module--internet .internet-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8em;
+}
+
+.module--internet .internet-legend-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.module--internet .internet-legend-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module--internet .internet-legend-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.module--internet .internet-swatch {
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 2px;
+  flex: none;
+  align-self: center;
+}
+
+.module--internet .internet-swatch--down {
+  background: var(--internet-down);
+}
+
+.module--internet .internet-swatch--up {
+  background: var(--internet-up);
+}
+
+/* ---- Billing cycle ---- */
+
+.module--internet .internet-billing {
+  border-top: 1px solid var(--dashie-border);
+  padding-top: 0.5em;
+}
+
+.module--internet .internet-meter-fill {
+  background: var(--internet-down);
+}
+
+.module--internet .internet-pace {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Smaller cells: drop the least important parts first ---- */
+
+@container (max-height: 16em) {
+  .module--internet .internet-week {
+    display: none;
+  }
+}
+
+@container (max-height: 9em) {
+  .module--internet .internet-updown {
+    display: none;
+  }
+}
+
+@container (max-height: 5em) {
+  .module--internet .internet-billing {
+    display: none;
+  }
+}
+
+@container (max-width: 20em) {
+  .module--internet .internet-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .module--internet .internet-stat:nth-child(3) {
+    display: none;
+  }
+
+  .module--internet .internet-legend {
+    grid-template-columns: 1fr;
+    gap: 0.2em;
+  }
+}
